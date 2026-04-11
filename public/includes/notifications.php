@@ -109,13 +109,15 @@ function bnt_get_notification_counts(int $shipId): array
     );
 }
 
-function bnt_get_recent_notifications(int $shipId, int $limit = 40, string $filter = 'all'): array
+function bnt_get_recent_notifications(int $shipId, int $limit = 40, string $filter = 'all', ?array $counts = null): array
 {
     global $db;
 
     bnt_ensure_messages_schema();
     $limit = max(1, min(100, $limit));
-    $counts = bnt_get_notification_counts($shipId);
+    if ($counts === null) {
+        $counts = bnt_get_notification_counts($shipId);
+    }
     $lastViewedAt = $counts['last_viewed_at'] ?? null;
     $items = array();
 

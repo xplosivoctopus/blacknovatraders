@@ -783,18 +783,6 @@ function bnt_api_get_owned_planets(int $shipId, bool $alertsOnly = false): array
     return $planets;
 }
 
-function bnt_api_get_player_bounty_total(int $shipId): int
-{
-    global $db;
-
-    $result = $db->Execute("SELECT SUM(amount) AS total FROM {$db->prefix}bounty WHERE bounty_on=?", array($shipId));
-    if (!$result || $result->EOF) {
-        return 0;
-    }
-
-    return (int) ($result->fields['total'] ?? 0);
-}
-
 function bnt_api_get_alert_bundle(int $shipId, int $turnThreshold = 250): array
 {
     $ship = bnt_api_get_player_snapshot_by_id($shipId);
@@ -803,9 +791,9 @@ function bnt_api_get_alert_bundle(int $shipId, int $turnThreshold = 250): array
     }
 
     $turns = (int) ($ship['turns'] ?? 0);
-    $bountyTotal = bnt_api_get_player_bounty_total($shipId);
+    $bountyTotal = (int) ($ship['bounty_total'] ?? 0);
     $notificationCounts = bnt_get_notification_counts($shipId);
-    $notificationItems = bnt_get_recent_notifications($shipId, 10, 'unread');
+    $notificationItems = bnt_get_recent_notifications($shipId, 10, 'unread', $notificationCounts);
     $planetAlerts = bnt_api_get_owned_planets($shipId, true);
 
     $alerts = array();

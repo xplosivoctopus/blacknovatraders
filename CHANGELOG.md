@@ -27,6 +27,7 @@ This changelog is organized by project state and change area rather than by date
 - Added authenticated JSON endpoints for current pilot stats, notifications, alerts, and owned planets.
 - Added bearer-token API authentication with hashed token storage plus a session-backed token management endpoint for generating and revoking player API tokens.
 - Added a normal player UI in `public/api_tokens.php` and linked it from `public/options.php` so players can create and revoke integration tokens without touching raw API endpoints.
+- Reduced duplicate query work in the alert/notification API path by reusing loaded notification counts and removing a redundant bounty lookup from the alert bundle flow.
 
 ## Major Project Changes
 
