@@ -81,7 +81,7 @@ function db_kill_player ($ship_id, $remove_planets = false)
     db_op_result ($db, $query, __LINE__, __FILE__);
     $name = $query->fields;
 
-    $headline = $name['character_name'] . $l->get('l_killheadline');
+    $headline = trim((string) $name['character_name']) . ' ' . ltrim((string) $l->get('l_killheadline'));
 
     $newstext = str_replace("[name]", $name['character_name'], $l->get('l_news_killed'));
 
