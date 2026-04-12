@@ -1075,17 +1075,6 @@ if ($notification_total > 0) {
 
 if ($onboardingProgress !== null) {
     if (!empty($onboardingProgress['is_complete'])) {
-        echo "<section class='ck-onboard ck-onboard--complete'>\n";
-        echo "  <div>\n";
-        echo "    <div class='ck-onboard__eyebrow'>Starter Flight Complete</div>\n";
-        echo "    <h2 class='ck-onboard__title'>Starter flight cleared</h2>\n";
-        echo "    <p class='ck-onboard__copy'>The tutorial route and bonus payout are complete.</p>\n";
-        echo "  </div>\n";
-        echo "  <div class='ck-onboard__complete-actions'>\n";
-        echo "    <span class='ck-onboard__reward'>Bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits claimed</span>\n";
-        echo "    <a class='ck-onboard__cta' href='missions.php'>Open Missions</a>\n";
-        echo "  </div>\n";
-        echo "</section>\n";
     } else {
         echo "<section class='ck-onboard'>\n";
         echo "  <div class='ck-onboard__eyebrow'>Starter Flight</div>\n";
