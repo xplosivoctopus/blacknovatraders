@@ -169,6 +169,19 @@ include "header.php";
   color: rgba(220, 238, 248, 0.82);
   font-size: 12px;
 }
+.rs-active__countdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border: 1px solid rgba(181,156,255,0.24);
+  background: rgba(124,58,237,0.12);
+  color: #f4edff;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 .rs-track {
   margin-bottom: 18px;
 }
@@ -310,12 +323,14 @@ include "header.php";
   <?php endif; ?>
 
   <?php if ($activeResearch !== null): ?>
+    <?php $activeResearchEndsAt = strtotime((string) $activeResearch['completes_at']); ?>
     <section class="rs-active">
       <div class="rs-active__eyebrow">Active Project</div>
       <div class="rs-active__title"><?php echo htmlspecialchars((string) $activeResearch['title'], ENT_QUOTES, 'UTF-8'); ?></div>
       <div class="rs-copy"><?php echo htmlspecialchars((string) $activeResearch['description'], ENT_QUOTES, 'UTF-8'); ?></div>
       <div class="rs-active__meta">
         <span><?php echo htmlspecialchars((string) $activeResearch['track'], ENT_QUOTES, 'UTF-8'); ?> · Tier <?php echo NUMBER((int) $activeResearch['tier']); ?></span>
+        <span class="rs-active__countdown" data-research-countdown="<?php echo (int) $activeResearchEndsAt; ?>">Time Left: calculating...</span>
         <span>Completes <?php echo htmlspecialchars((string) $activeResearch['completes_at'], ENT_QUOTES, 'UTF-8'); ?> UTC</span>
         <span><?php echo htmlspecialchars((string) $activeResearch['effect'], ENT_QUOTES, 'UTF-8'); ?></span>
       </div>
@@ -371,6 +386,51 @@ include "header.php";
     </section>
   <?php endforeach; ?>
 </div>
+<script>
+(function () {
+  var countdown = document.querySelector('[data-research-countdown]');
+  if (!countdown) {
+    return;
+  }
+
+  var target = parseInt(countdown.getAttribute('data-research-countdown'), 10);
+  if (!target) {
+    countdown.textContent = 'Time Left: unavailable';
+    return;
+  }
+
+  function formatRemaining(seconds) {
+    if (seconds <= 0) {
+      return 'Completing...';
+    }
+
+    var days = Math.floor(seconds / 86400);
+    var hours = Math.floor((seconds % 86400) / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    var secs = seconds % 60;
+    var parts = [];
+
+    if (days > 0) {
+      parts.push(days + 'd');
+    }
+    if (days > 0 || hours > 0) {
+      parts.push(hours + 'h');
+    }
+    parts.push(minutes + 'm');
+    parts.push(secs + 's');
+
+    return parts.join(' ');
+  }
+
+  function tick() {
+    var now = Math.floor(Date.now() / 1000);
+    countdown.textContent = 'Time Left: ' + formatRemaining(target - now);
+  }
+
+  tick();
+  window.setInterval(tick, 1000);
+})();
+</script>
 <?php
 include "footer.php";
 ?>
