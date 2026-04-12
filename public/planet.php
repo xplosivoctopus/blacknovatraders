@@ -1404,23 +1404,29 @@ if ($command != "")
     echo "<br><a href=planet.php?planet_id=$planet_id>$l_clickme</a> $l_toplanetmenu<br><br>";
 }
 
-if ($allow_ibank)
-{
+$canUsePlanetServices = ($planetinfo['owner'] == $playerinfo['ship_id'])
+    || ($planetinfo['corp'] == $playerinfo['team'] && $playerinfo['team'] > 0);
+
+if ($canUsePlanetServices) {
+    if ($allow_ibank)
+    {
+        bnt_planet_render_ops(
+            'IGB Banking Terminal',
+            'Access the in-game banking terminal for this planet to manage financial services, balances, and related account actions without leaving the sector.',
+            array(
+                array('href' => "igb.php?planet_id=$planet_id", 'label' => $l_igb_term, 'class' => 'bnt-planet-panel__action--primary'),
+            )
+        );
+    }
+
     bnt_planet_render_ops(
-        'IGB Banking Terminal',
-        'Access the in-game banking terminal for this planet to manage financial services, balances, and related account actions without leaving the sector.',
+        'Bounties',
+        'Open the bounty office to place or review bounties tied to pilots and ongoing conflicts in the sector.',
         array(
-            array('href' => "igb.php?planet_id=$planet_id", 'label' => $l_igb_term, 'class' => 'bnt-planet-panel__action--primary'),
+            array('href' => 'bounty.php', 'label' => $l_by_placebounty, 'class' => 'bnt-planet-panel__action--danger'),
         )
     );
 }
-bnt_planet_render_ops(
-    'Bounties',
-    'Open the bounty office to place or review bounties tied to pilots and ongoing conflicts in the sector.',
-    array(
-        array('href' => 'bounty.php', 'label' => $l_by_placebounty, 'class' => 'bnt-planet-panel__action--danger'),
-    )
-);
 
 echo "</div>\n";
 text_GOTOMAIN ();
