@@ -196,7 +196,7 @@ function bnt_onboarding_customize_mission(int $shipId, string $missionKey, array
 {
     global $db;
 
-    if ($missionKey !== 'scan_route') {
+    if ($missionKey !== 'scan_route' && $missionKey !== 'move_sector_1' && $missionKey !== 'return_sol') {
         return $mission;
     }
 
@@ -209,23 +209,62 @@ function bnt_onboarding_customize_mission(int $shipId, string $missionKey, array
     }
 
     $currentSector = (int) $shipResult->fields['sector'];
+    if ($missionKey === 'scan_route') {
+        $linkResult = $db->Execute(
+            "SELECT link_dest FROM {$db->prefix}links WHERE link_start=? ORDER BY link_dest ASC LIMIT 1",
+            array($currentSector)
+        );
+        if (!$linkResult || $linkResult->EOF) {
+            $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
+            $mission['action_label'] = 'Scan A Linked Sector';
+            $mission['action_modal_title'] = 'Scan A Linked Sector';
+            $mission['action_url'] = 'lrscan.php';
+            return $mission;
+        }
+
+        $targetSector = (int) $linkResult->fields['link_dest'];
+        $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
+        $mission['action_url'] = 'lrscan.php?sector=' . $targetSector;
+        $mission['action_label'] = 'Scan Sector ' . $targetSector;
+        $mission['action_modal_title'] = 'Scan Sector ' . $targetSector;
+
+        return $mission;
+    }
+
+    $preferredTarget = ($missionKey === 'return_sol') ? 0 : 1;
     $linkResult = $db->Execute(
-        "SELECT link_dest FROM {$db->prefix}links WHERE link_start=? ORDER BY link_dest ASC LIMIT 1",
-        array($currentSector)
+        "SELECT link_dest FROM {$db->prefix}links WHERE link_start=? ORDER BY CASE WHEN link_dest=? THEN 0 ELSE 1 END, link_dest ASC LIMIT 1",
+        array($currentSector, $preferredTarget)
     );
     if (!$linkResult || $linkResult->EOF) {
-        $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
-        $mission['action_label'] = 'Scan A Linked Sector';
-        $mission['action_modal_title'] = 'Scan A Linked Sector';
-        $mission['action_url'] = 'lrscan.php';
+        if ($missionKey === 'return_sol') {
+            $mission['description'] = 'Warp to sector 0 from a directly linked neighboring sector so you can access the Sol supply depot.';
+            $mission['action_label'] = 'Warp To A Linked Sector';
+            $mission['action_modal_title'] = 'Warp';
+            $mission['action_url'] = 'move.php';
+        } else {
+            $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
+            $mission['action_label'] = 'Warp To A Linked Sector';
+            $mission['action_modal_title'] = 'Warp';
+            $mission['action_url'] = 'move.php';
+        }
+        $mission['action_modal'] = true;
+        $mission['action_refresh_on_close'] = true;
         return $mission;
     }
 
     $targetSector = (int) $linkResult->fields['link_dest'];
-    $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
-    $mission['action_url'] = 'lrscan.php?sector=' . $targetSector;
-    $mission['action_label'] = 'Scan Sector ' . $targetSector;
-    $mission['action_modal_title'] = 'Scan Sector ' . $targetSector;
+    if ($missionKey === 'return_sol') {
+        $mission['description'] = 'Warp to sector 0 from a directly linked neighboring sector so you can access the Sol supply depot.';
+        $mission['action_label'] = 'Return To Sector ' . $targetSector;
+    } else {
+        $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
+        $mission['action_label'] = 'Warp To Sector ' . $targetSector;
+    }
+    $mission['action_url'] = 'move.php?sector=' . $targetSector;
+    $mission['action_modal'] = true;
+    $mission['action_modal_title'] = 'Warp To Sector ' . $targetSector;
+    $mission['action_refresh_on_close'] = true;
 
     return $mission;
 }

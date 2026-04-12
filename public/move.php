@@ -23,13 +23,27 @@ updatecookie ();
 // New database driven language entries
 load_languages($db, $lang, array('move', 'common', 'global_includes', 'global_funcs', 'combat', 'footer', 'news'), $langvars, $db_logging);
 
+$modal = false;
+if (array_key_exists('modal', $_GET) == true && $_GET['modal'] == '1')
+{
+    $modal = true;
+}
+
 $title = $l_move_title;
-include "header.php";
+if ($modal == false)
+{
+    include "header.php";
+}
 
 // Check to see if the user is logged in
 if (checklogin () )
 {
     die ();
+}
+
+if ($modal)
+{
+    echo "<div class='scan-modal-content'>\n";
 }
 
 // Retrieve the user and ship information
@@ -44,8 +58,16 @@ $playerinfo = $result->fields;
 if ($playerinfo['turns'] < 1)
 {
     echo $l_move_turn . '<br><br>';
-    TEXT_GOTOMAIN ();
-    include "footer.php";
+    if ($modal == false)
+    {
+        TEXT_GOTOMAIN ();
+        include "footer.php";
+    }
+    else
+    {
+        echo "Close this panel and wait for your turns to regenerate.<br><br>";
+        echo "</div>\n";
+    }
     die ();
 }
 
@@ -67,6 +89,16 @@ $result3 = $db->Execute ("SELECT * FROM {$db->prefix}links WHERE link_start='$pl
 db_op_result ($db, $result3, __LINE__, __FILE__, $db_logging);
 $i = 0;
 $flag = 0;
+$failureReason = '';
+
+if ($sector === null || !is_numeric($sector))
+{
+    $failureReason = 'Choose a sector directly linked from your current location.';
+}
+elseif ((int) $sector === (int) $playerinfo['sector'])
+{
+    $failureReason = 'You are already in that sector. Warp to a directly linked neighboring sector instead.';
+}
 
 // Loop through the available warp links to make sure it's a valid move
 while (!$result3->EOF)
@@ -114,20 +146,53 @@ if ($flag == 1)
     include_once "check_mines.php";
     if ($ok == 1)
     {
-        header("Location: main.php");
+        if ($modal == false)
+        {
+            header("Location: main.php");
+        }
+        else
+        {
+            echo "Warp complete. You have arrived in sector " . NUMBER((int) $sector) . ".<br><br>";
+            echo "Close this panel to refresh your cockpit and continue the starter route.<br><br>";
+            echo "</div>\n";
+        }
     }
     else
     {
-        TEXT_GOTOMAIN ();
+        if ($modal == false)
+        {
+            TEXT_GOTOMAIN ();
+        }
+        else
+        {
+            echo "Warp interrupted before arrival.<br><br>";
+            echo "Close this panel to return to your cockpit and review the route.<br><br>";
+            echo "</div>\n";
+        }
     }
 }
 else
 {
     echo $l_move_failed . '<br><br>';
+    if ($failureReason === '')
+    {
+        $failureReason = 'That destination is not directly linked from your current sector. Choose one of the neighboring sectors shown on the dashboard route panel.';
+    }
+    echo $failureReason . '<br><br>';
     $resx = $db->Execute("UPDATE {$db->prefix}ships SET cleared_defences=' ' WHERE ship_id=$playerinfo[ship_id]");
     db_op_result ($db, $resx, __LINE__, __FILE__, $db_logging);
-    TEXT_GOTOMAIN ();
+    if ($modal == false)
+    {
+        TEXT_GOTOMAIN ();
+    }
+    else
+    {
+        echo "</div>\n";
+    }
 }
 
-echo "</body></html>";
+if ($modal == false)
+{
+    echo "</body></html>";
+}
 ?>
