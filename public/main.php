@@ -615,16 +615,34 @@ if ($playerinfo['sector'] != 0) {
 .ck-onboard__cta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 6px 10px;
   text-decoration: none;
-  color: #001920;
-  background: linear-gradient(135deg, #8dffc1, #2df7a2);
-  border: 1px solid rgba(45,247,162,0.55);
-  font-family: var(--font-hud);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  color: var(--text-prime);
+  background: rgba(4, 14, 26, 0.74);
+  border: 1px solid var(--border);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s, padding-left 0.12s, border-color 0.12s;
+}
+.ck-onboard__cta::before {
+  content: '›';
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(0,238,255,0.35);
+  flex-shrink: 0;
+  transition: color 0.12s;
+}
+.ck-onboard__cta:hover {
+  background: rgba(0,238,255,0.05);
+  color: var(--cyan);
+  border-color: var(--border-mid);
+  padding-left: 14px;
+}
+.ck-onboard__cta:hover::before {
+  color: var(--cyan);
 }
 .ck-onboard__cta--disabled {
   background: rgba(255,255,255,0.06);
@@ -632,6 +650,9 @@ if ($playerinfo['sector'] != 0) {
   border-color: rgba(255,255,255,0.1);
   cursor: default;
   pointer-events: none;
+}
+.ck-onboard__cta--disabled::before {
+  color: rgba(219,239,255,0.24);
 }
 .ck-onboard__list-grid {
   display: grid;
