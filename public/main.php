@@ -44,6 +44,12 @@ if ($liveRankingData !== null) {
     $playerinfo['score'] = (int) $liveRankingData['live_score'];
 }
 
+bnt_onboarding_sync_player_state($playerinfo);
+$onboardingProgress = bnt_onboarding_should_track_ship((int) $playerinfo['ship_id'])
+    ? bnt_onboarding_get_progress((int) $playerinfo['ship_id'])
+    : null;
+$onboardingNextMission = ($onboardingProgress !== null) ? bnt_onboarding_next_mission($onboardingProgress) : null;
+
 if ($playerinfo['cleared_defences'] > ' ')
 {
     echo $l->get('l_incompletemove') . " <br>";
@@ -503,6 +509,148 @@ if ($playerinfo['sector'] != 0) {
 .ck-msg-alert a { color: var(--cyan); text-decoration: none; }
 .ck-msg-alert a:hover { color: #fff; }
 
+.ck-onboard {
+  padding: 16px 18px;
+  background: linear-gradient(135deg, rgba(10,24,16,0.96), rgba(7,18,30,0.96));
+  border: 1px solid rgba(0,255,136,0.18);
+  box-shadow: 0 0 22px rgba(0,255,136,0.08), 0 6px 18px rgba(0,0,0,0.38);
+}
+.ck-onboard__eyebrow {
+  font-family: var(--font-hud);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #88ffbd;
+  margin-bottom: 6px;
+}
+.ck-onboard__top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+.ck-onboard__title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: #f3fff9;
+}
+.ck-onboard__copy {
+  margin: 0;
+  color: rgba(219, 239, 255, 0.9);
+  line-height: 1.55;
+  max-width: 760px;
+}
+.ck-onboard__status {
+  min-width: 130px;
+  text-align: right;
+}
+.ck-onboard__status-label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #93c9af;
+  margin-bottom: 4px;
+}
+.ck-onboard__status-value {
+  display: block;
+  font-family: var(--font-hud);
+  font-size: 22px;
+  color: #88ffbd;
+}
+.ck-onboard__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
+  gap: 14px;
+}
+.ck-onboard__focus,
+.ck-onboard__list {
+  background: rgba(3, 14, 24, 0.7);
+  border: 1px solid rgba(0,255,136,0.12);
+  padding: 12px 14px;
+}
+.ck-onboard__label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9de3c0;
+}
+.ck-onboard__mission-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #f6fff9;
+}
+.ck-onboard__mission-copy {
+  margin: 0 0 10px;
+  color: rgba(219,239,255,0.9);
+  line-height: 1.55;
+}
+.ck-onboard__reward {
+  margin: 0 0 12px;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #88ffbd;
+}
+.ck-onboard__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  text-decoration: none;
+  color: #001920;
+  background: linear-gradient(135deg, #8dffc1, #2df7a2);
+  border: 1px solid rgba(45,247,162,0.55);
+  font-family: var(--font-hud);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ck-onboard__list-grid {
+  display: grid;
+  gap: 8px;
+}
+.ck-onboard__mission {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: rgba(4, 14, 26, 0.74);
+}
+.ck-onboard__mission--done {
+  border-color: rgba(0,255,136,0.2);
+  background: rgba(0,255,136,0.05);
+}
+.ck-onboard__mission-name {
+  display: block;
+  color: #eefbff;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.ck-onboard__mission-meta {
+  display: block;
+  color: #8fb2c4;
+  font-size: 10px;
+}
+.ck-onboard__mission-state {
+  font-family: var(--font-hud);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9de3c0;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .ck-onboard__top { flex-direction: column; }
+  .ck-onboard__status { text-align: left; }
+  .ck-onboard__grid { grid-template-columns: 1fr; }
+}
+
 /* ── 3-Column Grid ───────────────────────────────────────── */
 .ck-grid {
   display: grid;
@@ -748,6 +896,58 @@ echo "</div>\n"; // end ck-hud
 
 if ($notification_total > 0) {
     echo "<div class='ck-msg-alert'>&#9888; You have {$notification_summary} waiting &mdash; <a href='notifications.php'>Open Notifications</a></div>\n";
+}
+
+if ($onboardingProgress !== null) {
+    echo "<section class='ck-onboard'>\n";
+    echo "  <div class='ck-onboard__eyebrow'>Starter Flight</div>\n";
+    echo "  <div class='ck-onboard__top'>\n";
+    echo "    <div>\n";
+    if (!empty($onboardingProgress['is_complete'])) {
+        echo "      <h2 class='ck-onboard__title'>Starter mission chain complete</h2>\n";
+        echo "      <p class='ck-onboard__copy'>You have cleared the first-session flight path: scan, move, trade, return to Sol, and upgrade. The bonus payout is already in your account, and future pilots can follow the same chain from this dashboard.</p>\n";
+    } else {
+        echo "      <h2 class='ck-onboard__title'>Start here if this is your first session</h2>\n";
+        echo "      <p class='ck-onboard__copy'>This guided route teaches the core early-game loop through the real UI: scan nearby space, leave Sol, dock at a port, trade, come back, and buy an upgrade. Each step pays out bonus credits so a new pilot can recover from trial-and-error.</p>\n";
+    }
+    echo "    </div>\n";
+    echo "    <div class='ck-onboard__status'>\n";
+    echo "      <span class='ck-onboard__status-label'>Progress</span>\n";
+    echo "      <span class='ck-onboard__status-value'>" . NUMBER((int) $onboardingProgress['completed_count']) . " / " . NUMBER((int) $onboardingProgress['total_count']) . "</span>\n";
+    echo "    </div>\n";
+    echo "  </div>\n";
+    echo "  <div class='ck-onboard__grid'>\n";
+    echo "    <div class='ck-onboard__focus'>\n";
+    echo "      <span class='ck-onboard__label'>Current Objective</span>\n";
+    if ($onboardingNextMission !== null) {
+        echo "      <h3 class='ck-onboard__mission-title'>" . htmlspecialchars((string) $onboardingNextMission['title'], ENT_QUOTES, 'UTF-8') . "</h3>\n";
+        echo "      <p class='ck-onboard__mission-copy'>" . htmlspecialchars((string) $onboardingNextMission['description'], ENT_QUOTES, 'UTF-8') . "</p>\n";
+        echo "      <p class='ck-onboard__reward'>Reward +" . NUMBER((int) $onboardingNextMission['reward_credits']) . " credits</p>\n";
+        echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
+    } else {
+        echo "      <h3 class='ck-onboard__mission-title'>Campaign completed</h3>\n";
+        echo "      <p class='ck-onboard__mission-copy'>Your starter flight reward chain is fully complete. Use Rankings, Teams, Planets, and Trade Routes from the command panels to push into the wider game.</p>\n";
+        echo "      <p class='ck-onboard__reward'>Completion bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits</p>\n";
+        echo "      <a class='ck-onboard__cta' href='ranking.php'>View Rankings</a>\n";
+    }
+    echo "    </div>\n";
+    echo "    <div class='ck-onboard__list'>\n";
+    echo "      <span class='ck-onboard__label'>Mission Chain</span>\n";
+    echo "      <div class='ck-onboard__list-grid'>\n";
+    foreach ($onboardingProgress['missions'] as $mission) {
+        $stateClass = !empty($mission['is_complete']) ? ' ck-onboard__mission--done' : '';
+        echo "        <div class='ck-onboard__mission{$stateClass}'>\n";
+        echo "          <div>\n";
+        echo "            <span class='ck-onboard__mission-name'>" . htmlspecialchars((string) $mission['title'], ENT_QUOTES, 'UTF-8') . "</span>\n";
+        echo "            <span class='ck-onboard__mission-meta'>+" . NUMBER((int) $mission['reward_credits']) . " credits</span>\n";
+        echo "          </div>\n";
+        echo "          <span class='ck-onboard__mission-state'>" . (!empty($mission['is_complete']) ? 'Complete' : 'Pending') . "</span>\n";
+        echo "        </div>\n";
+    }
+    echo "      </div>\n";
+    echo "    </div>\n";
+    echo "  </div>\n";
+    echo "</section>\n";
 }
 
 // ── COCKPIT GRID ─────────────────────────────────────────────────────

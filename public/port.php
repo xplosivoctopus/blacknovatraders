@@ -198,6 +198,7 @@ elseif ($zoneinfo['allow_trade'] == 'L')
 
 if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
 {
+    bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], (string) $sectorinfo['port_type']);
     $title = $l_title_trade;
     if ($modal == false)
     {
@@ -508,6 +509,7 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
 }
 elseif ($sectorinfo['port_type'] == "special")
 {
+    bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], 'special');
     $title = $l_special_port;
     if ($modal == false)
     {

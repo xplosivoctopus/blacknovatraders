@@ -103,6 +103,10 @@ if ($flag == 1)
                 "Start Sector: $sectorinfo[sector_id]\nEnd Sector: $sector\nPlayer: $playerinfo[character_name] - $playerinfo[ship_id]\n\nQuery:  $query\n\nSQL error: $error"
             );
         }
+        else
+        {
+            bnt_onboarding_note_move((int) $playerinfo['ship_id'], (int) $sector);
+        }
     }
     // Enter code for checking dangers in new sector
     include_once "check_mines.php";

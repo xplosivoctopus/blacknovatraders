@@ -55,6 +55,7 @@ include_once "includes/num_fighters.php";
 include_once "includes/num_holds.php";
 include_once "includes/num_shields.php";
 include_once "includes/num_torpedoes.php";
+include_once "includes/onboarding.php";
 include_once "includes/player_insignia_name.php";
 include_once "includes/playerlog.php";
 include_once "includes/rankings.php";

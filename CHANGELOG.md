@@ -78,6 +78,7 @@ This changelog is organized by project state and change area rather than by date
 ### UI and cockpit overhaul
 
 - Reworked the main player dashboard in `public/main.php` into a more modern cockpit-style interface while preserving the core gameplay loop.
+- Added a first-session onboarding panel with starter missions and direct next-step links on `public/main.php`, backed by tracked mission progress and one-time credit rewards.
 - Updated shared presentation/layout files:
   - `public/header.php`
   - `public/footer.php`

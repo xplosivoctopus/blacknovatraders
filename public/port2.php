@@ -751,6 +751,11 @@ else
             $query = $query . ", turns=turns-1, turns_used=turns_used+1 WHERE ship_id=$playerinfo[ship_id]";
             $purchase = $db->Execute("$query");
             db_op_result ($db, $purchase, __LINE__, __FILE__, $db_logging);
+            if ($purchase)
+            {
+                bnt_onboarding_note_upgrade((int) $playerinfo['ship_id']);
+                bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], 'special');
+            }
 
 #           if ($colonist_max < 0 )
 #           {
@@ -1015,6 +1020,11 @@ else
                 $trade_result2    = $db->Execute("UPDATE {$db->prefix}universe SET port_ore=port_ore-$trade_ore, port_organics=port_organics-$trade_organics, port_goods=port_goods-$trade_goods, port_energy=port_energy-$trade_energy WHERE sector_id=$sectorinfo[sector_id]");
             }
             db_op_result ($db, $trade_result2, __LINE__, __FILE__, $db_logging);
+            if ($trade_result && ($trade_ore != 0 || $trade_organics != 0 || $trade_goods != 0 || $trade_energy != 0))
+            {
+                bnt_onboarding_note_trade((int) $playerinfo['ship_id']);
+                bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], (string) $sectorinfo['port_type']);
+            }
 
             echo $l_trade_complete . ".<br><br>";
         }

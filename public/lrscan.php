@@ -112,6 +112,7 @@ if ($sector == "*")
     // Deduct the appropriate number of turns
     $resx = $db->Execute("UPDATE {$db->prefix}ships SET turns=turns-?, turns_used=turns_used+? WHERE ship_id=?;", array($fullscan_cost, $fullscan_cost, $playerinfo['ship_id']));
     db_op_result ($db, $resx, __LINE__, __FILE__, $db_logging);
+    bnt_onboarding_note_scan((int) $playerinfo['ship_id'], (int) $playerinfo['sector']);
 
     // User requested a full long range scan
     $l_lrs_reach=str_replace("[sector]", $playerinfo['sector'], $l_lrs_reach);
@@ -266,6 +267,8 @@ else
         }
         die();
     }
+
+    bnt_onboarding_note_scan((int) $playerinfo['ship_id'], (int) $sector);
 
     echo "<table border=0 cellspacing=0 cellpadding=0 width=\"100%\">";
     echo "<tr bgcolor=\"$color_header\"><td><strong>$l_sector $sector";
