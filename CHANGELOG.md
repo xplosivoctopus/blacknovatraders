@@ -65,6 +65,7 @@ This changelog is organized by project state and change area rather than by date
   - `public/includes/schema.php`
   - `public/includes/load_languages.php`
   - `public/includes/ini_to_db.php`
+- Added automatic indexing for the `languages` table lookup paths used by `load_languages()` so language/category and language/name queries no longer full-scan the language table during page rendering.
 
 ### UI and cockpit overhaul
 

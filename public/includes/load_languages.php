@@ -22,6 +22,45 @@ if (preg_match("/getLanguageVars.php/i", $_SERVER['PHP_SELF'])) {
       die();
 }
 
+function bnt_ensure_language_indexes($db): void
+{
+    static $checked = false;
+    if ($checked || is_null($db)) {
+        return;
+    }
+
+    $checked = true;
+
+    $tableName = $db->prefix . "languages";
+    $indexResult = $db->Execute(
+        "SELECT INDEX_NAME
+           FROM information_schema.STATISTICS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = ?",
+        array($tableName)
+    );
+
+    $existing = array();
+    if ($indexResult) {
+        while (!$indexResult->EOF) {
+            $existing[(string) $indexResult->fields['INDEX_NAME']] = true;
+            $indexResult->MoveNext();
+        }
+    }
+
+    if (!isset($existing['idx_languages_language_category'])) {
+        $db->Execute(
+            "ALTER TABLE {$tableName} ADD INDEX idx_languages_language_category (language, category)"
+        );
+    }
+
+    if (!isset($existing['idx_languages_language_name'])) {
+        $db->Execute(
+            "ALTER TABLE {$tableName} ADD INDEX idx_languages_language_name (language, name)"
+        );
+    }
+}
+
 function load_languages ($db = NULL, $language = NULL, $categories = NULL, &$langvars = NULL, $db_logging = null)
 {
     // Check if all supplied args are valid, if not return false.
@@ -29,6 +68,8 @@ function load_languages ($db = NULL, $language = NULL, $categories = NULL, &$lan
     {
         return false;
     }
+
+    bnt_ensure_language_indexes($db);
 
     // Populate the $langvars array
     foreach ($categories as $category)
