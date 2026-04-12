@@ -187,6 +187,25 @@ function bnt_planet_print_styles(): void
   background: linear-gradient(180deg, rgba(120, 28, 28, 0.96), rgba(74, 14, 14, 0.98));
   color: #fff0f0;
 }
+.bnt-planet-panel__button {
+  appearance: none;
+  display: inline-block;
+  padding: 10px 14px;
+  border: 1px solid rgba(113, 201, 255, 0.28);
+  background: rgba(11, 37, 63, 0.94);
+  color: #effbff;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.bnt-planet-panel__button:hover {
+  background: rgba(28, 72, 114, 0.98);
+}
+.bnt-planet-panel__button--primary {
+  border-color: rgba(120, 255, 160, 0.35);
+  background: linear-gradient(180deg, rgba(22, 106, 49, 0.96), rgba(14, 71, 33, 0.98));
+  color: #f5fff7;
+}
 .bnt-planet-panel__hint {
   margin-top: 12px;
   color: rgba(196, 225, 238, 0.85);
@@ -262,6 +281,25 @@ function bnt_planet_print_styles(): void
 }
 .bnt-planet-card table {
   margin: 0 auto;
+}
+.bnt-planet-ops {
+  width: min(1040px, calc(100% - 24px));
+  margin: 18px auto 0;
+  padding: 18px 24px 20px;
+  border: 1px solid rgba(100, 210, 255, 0.16);
+  background: rgba(7, 18, 32, 0.92);
+  text-align: center;
+}
+.bnt-planet-ops__title {
+  margin: 0 0 8px;
+  color: #eefaff;
+  font-size: 22px;
+}
+.bnt-planet-ops__copy {
+  margin: 0 auto 14px;
+  max-width: 760px;
+  color: rgba(210, 232, 242, 0.88);
+  line-height: 1.6;
 }
 @media (max-width: 860px) {
   .bnt-planet-panel__hero {
@@ -398,6 +436,15 @@ function bnt_planet_action_links_html(array $actions): string
     return $html;
 }
 
+function bnt_planet_render_ops(string $title, string $copy, array $actions): void
+{
+    echo "<section class='bnt-planet-ops'>\n";
+    echo "  <h3 class='bnt-planet-ops__title'>" . bnt_planet_escape($title) . "</h3>\n";
+    echo "  <p class='bnt-planet-ops__copy'>" . bnt_planet_escape($copy) . "</p>\n";
+    echo bnt_planet_action_links_html($actions);
+    echo "</section>\n";
+}
+
 bnt_planet_print_styles();
 echo "<div class='bnt-planet-legacy'>\n";
 
@@ -519,19 +566,6 @@ if (!is_bool($planetinfo) && $planetinfo != false )
         // Kami Multi Browser Window Attack Fix
         $_SESSION['planet_selected'] = $planet_id;
 
-        // If there is no planet command already
-        if (empty ($planetinfo['name']) )
-        {
-            $l_planet_unnamed = str_replace ("[name]", $ownerinfo['character_name'], $l_planet_unnamed);
-            echo "$l_planet_unnamed<br><br>";
-        }
-        else
-        {
-            $l_planet_named = str_replace ("[name]", $ownerinfo['character_name'], $l_planet_named);
-            $l_planet_named = str_replace ("[planetname]", $planetinfo['name'], $l_planet_named);
-            echo "$l_planet_named<br><br>";
-        }
-
         $ownerName = (string) ($ownerinfo['character_name'] ?? $l_unknown);
         if ($planetinfo['owner'] == $playerinfo['ship_id']) {
             bnt_planet_render_panel(
@@ -615,82 +649,6 @@ if (!is_bool($planetinfo) && $planetinfo != false )
 
         if ($planetinfo['owner'] == $playerinfo['ship_id'] || ($planetinfo['corp'] == $playerinfo['team'] && $playerinfo['team'] > 0))
         {
-            // Owner menu
-            echo "$l_turns_have $playerinfo[turns]<p>";
-
-            $l_planet_name_link = "<a href=planet.php?planet_id=$planet_id&command=name>" . $l_planet_name_link . "</a>";
-            $l_planet_name = str_replace ("[name]", $l_planet_name_link, $l_planet_name2);
-
-            echo "$l_planet_name<br>";
-
-            $l_planet_leave_link = "<a href=planet.php?planet_id=$planet_id&command=leave>" . $l_planet_leave_link . "</a>";
-            $l_planet_leave= str_replace ("[leave]", $l_planet_leave_link, $l_planet_leave);
-
-            $l_planet_land_link = "<a href=planet.php?planet_id=$planet_id&command=land>" . $l_planet_land_link . "</a>";
-            $l_planet_land= str_replace ("[land]", $l_planet_land_link, $l_planet_land);
-
-            if ($playerinfo['on_planet'] == 'Y' && $playerinfo['planet_id'] == $planet_id)
-            {
-                echo "$l_planet_onsurface<br>";
-                echo "$l_planet_leave<br>";
-                $l_planet_logout = str_replace ("[logout]", "<a href='logout.php'>" . $l_logout . "</a>", $l_planet_logout);
-                echo "$l_planet_logout<br>";
-            }
-            else
-            {
-                echo "$l_planet_orbit<br>";
-                echo "$l_planet_land<br>";
-            }
-
-            $l_planet_transfer_link = "<a href=planet.php?planet_id=$planet_id&command=transfer>" . $l_planet_transfer_link . "</a>";
-            $l_planet_transfer = str_replace ("[transfer]", $l_planet_transfer_link, $l_planet_transfer);
-            echo "$l_planet_transfer<br>";
-            if ($planetinfo['sells'] == "Y")
-            {
-                echo $l_planet_selling;
-            }
-            else
-            {
-                echo $l_planet_not_selling;
-            }
-
-            $l_planet_tsell_link = "<a href=planet.php?planet_id=$planet_id&command=sell>" . $l_planet_tsell_link ."</a>";
-            $l_planet_tsell = str_replace ("[selling]", $l_planet_tsell_link, $l_planet_tsell);
-            echo "$l_planet_tsell<br>";
-            if ($planetinfo['base'] == "N")
-            {
-                $l_planet_bbase_link = "<a href=planet.php?planet_id=$planet_id&command=base>" . $l_planet_bbase_link . "</a>";
-                $l_planet_bbase = str_replace ("[build]", $l_planet_bbase_link, $l_planet_bbase);
-                echo "$l_planet_bbase<br>";
-            }
-            else
-            {
-                echo "$l_planet_hasbase<br>";
-            }
-
-            $l_planet_readlog_link = "<a href=log.php>" . $l_planet_readlog_link ."</a>";
-            $l_planet_readlog = str_replace ("[View]", $l_planet_readlog_link, $l_planet_readlog);
-            echo "<br>$l_planet_readlog<br>";
-
-            if ($playerinfo['ship_id'] == $planetinfo['owner'])
-            {
-                if ($playerinfo['team'] != 0)
-                {
-                    if ($planetinfo['corp'] == 0)
-                    {
-                        $l_planet_mcorp_linkC = "<a href=corp.php?planet_id=$planet_id&action=planetcorp>" . $l_planet_mcorp_linkC . "</a>";
-                        $l_planet_mcorp = str_replace ("[planet]", $l_planet_mcorp_linkC, $l_planet_mcorp);
-                        echo "$l_planet_mcorp<br>";
-                    }
-                    else
-                    {
-                        $l_planet_mcorp_linkP = "<a href=corp.php?planet_id=$planet_id&action=planetpersonal>" . $l_planet_mcorp_linkP . "</a>";
-                        $l_planet_mcorp = str_replace ("[planet]", $l_planet_mcorp_linkP, $l_planet_mcorp);
-                        echo "$l_planet_mcorp<br>";
-                    }
-                }
-            }
-
             // Change production rates
             echo "<form action=planet.php?planet_id=$planet_id&command=productions method=post>";
             echo "<table border=0 cellspacing=0 cellpadding=2>";
@@ -715,7 +673,9 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             echo "<td><input type=text name=pfighters value=\"$planetinfo[prod_fighters]\" size=6 maxlength=6></td>";
             echo "<td><input type=text name=ptorp value=\"$planetinfo[prod_torp]\" size=6 maxlength=6></td>";
             echo "</table>$l_planet_interest<br><br>";
-            echo "<input type=submit value=$l_planet_update>";
+            echo "<div class='bnt-planet-card__actions'>";
+            echo "<input class='bnt-planet-panel__button bnt-planet-panel__button--primary' type=submit value=\"$l_planet_update\">";
+            echo "</div>";
             echo "</form>";
         }
         else
@@ -1445,9 +1405,21 @@ if ($command != "")
 
 if ($allow_ibank)
 {
-  echo "$l_ifyouneedplan <a href=\"igb.php?planet_id=$planet_id\">$l_igb_term</A>.<br><br>";
+    bnt_planet_render_ops(
+        'IGB Banking Terminal',
+        'Access the in-game banking terminal for this planet to manage financial services, balances, and related account actions without leaving the sector.',
+        array(
+            array('href' => "igb.php?planet_id=$planet_id", 'label' => $l_igb_term, 'class' => 'bnt-planet-panel__action--primary'),
+        )
+    );
 }
-echo "<a href =\"bounty.php\">$l_by_placebounty</A><p>";
+bnt_planet_render_ops(
+    'Bounties',
+    'Open the bounty office to place or review bounties tied to pilots and ongoing conflicts in the sector.',
+    array(
+        array('href' => 'bounty.php', 'label' => $l_by_placebounty, 'class' => 'bnt-planet-panel__action--danger'),
+    )
+);
 
 echo "</div>\n";
 text_GOTOMAIN ();
