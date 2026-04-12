@@ -1075,7 +1075,15 @@ if ($onboardingProgress !== null) {
         if ((int) $playerinfo['turns'] < 1) {
             echo "      <span class='ck-onboard__cta ck-onboard__cta--disabled'>Turns regenerating &mdash; check back soon</span>\n";
         } else {
-            echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
+            $ctaAttributes = '';
+            if (!empty($onboardingNextMission['action_modal'])) {
+                $ctaAttributes .= " data-modal-fetch='1'";
+                $ctaAttributes .= " data-modal-title='" . htmlspecialchars((string) ($onboardingNextMission['action_modal_title'] ?? $onboardingNextMission['action_label']), ENT_QUOTES, 'UTF-8') . "'";
+                if (!empty($onboardingNextMission['action_refresh_on_close'])) {
+                    $ctaAttributes .= " data-refresh-on-close='1'";
+                }
+            }
+            echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'" . $ctaAttributes . ">" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
         }
     } else {
         echo "      <h3 class='ck-onboard__mission-title'>What&#8217;s next?</h3>\n";

@@ -10,6 +10,9 @@ function bnt_onboarding_definitions(): array
             'reward_credits' => 250,
             'action_url' => 'lrscan.php?sector=1',
             'action_label' => 'Scan Sector 1',
+            'action_modal' => true,
+            'action_modal_title' => 'Scan Sector 1',
+            'action_refresh_on_close' => true,
         ),
         'move_sector_1' => array(
             'title' => 'Leave Sol',
@@ -24,6 +27,9 @@ function bnt_onboarding_definitions(): array
             'reward_credits' => 450,
             'action_url' => 'port.php',
             'action_label' => 'Open Port',
+            'action_modal' => true,
+            'action_modal_title' => 'Trading Port',
+            'action_refresh_on_close' => true,
         ),
         'trade_once' => array(
             'title' => 'Complete a trade',
@@ -31,6 +37,9 @@ function bnt_onboarding_definitions(): array
             'reward_credits' => 900,
             'action_url' => 'port.php',
             'action_label' => 'Trade Commodities',
+            'action_modal' => true,
+            'action_modal_title' => 'Trading Port',
+            'action_refresh_on_close' => true,
         ),
         'return_sol' => array(
             'title' => 'Return to Sol',
@@ -45,6 +54,9 @@ function bnt_onboarding_definitions(): array
             'reward_credits' => 1600,
             'action_url' => 'port.php',
             'action_label' => 'Open Sol Depot',
+            'action_modal' => true,
+            'action_modal_title' => 'Sol Depot',
+            'action_refresh_on_close' => true,
         ),
     );
 }
