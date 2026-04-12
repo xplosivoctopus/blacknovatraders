@@ -236,14 +236,18 @@ function bnt_achievement_record_unique(int $shipId, string $achievementKey, stri
         return;
     }
 
+    $existingRes = $db->Execute(
+        "SELECT event_key FROM {$db->prefix}achievement_events WHERE ship_id=? AND achievement_key=? AND event_key=? LIMIT 1",
+        array($shipId, $achievementKey, $eventKey)
+    );
+    if ($existingRes && !$existingRes->EOF) {
+        return;
+    }
+
     $db->Execute(
         "INSERT IGNORE INTO {$db->prefix}achievement_events (ship_id, achievement_key, event_key, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
         array($shipId, $achievementKey, $eventKey)
     );
-
-    if ((int) $db->Affected_Rows() < 1) {
-        return;
-    }
 
     $progressRes = $db->Execute(
         "SELECT COUNT(*) AS cnt FROM {$db->prefix}achievement_events WHERE ship_id=? AND achievement_key=?",
