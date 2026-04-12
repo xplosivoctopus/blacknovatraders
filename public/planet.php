@@ -52,6 +52,206 @@ if (array_key_exists('planet_id', $_GET) == true)
 
 bigtitle ();
 
+function bnt_planet_escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+function bnt_planet_name_label(array $planetinfo, string $fallback = 'Unnamed Planet'): string
+{
+    if (!empty($planetinfo['name'])) {
+        return (string) $planetinfo['name'];
+    }
+
+    return $fallback;
+}
+
+function bnt_planet_render_panel(array $planetinfo, array $options = array()): void
+{
+    static $stylesPrinted = false;
+
+    if (!$stylesPrinted) {
+        $stylesPrinted = true;
+        echo <<<HTML
+<style>
+.bnt-planet-panel {
+  width: min(1040px, calc(100% - 24px));
+  margin: 0 auto 18px;
+  border: 1px solid rgba(100, 210, 255, 0.22);
+  background: linear-gradient(180deg, rgba(6, 16, 30, 0.98), rgba(10, 24, 42, 0.96));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+}
+.bnt-planet-panel__hero {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.9fr);
+  padding: 22px 24px 18px;
+}
+.bnt-planet-panel__eyebrow {
+  color: #79dfff;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.bnt-planet-panel__title {
+  margin: 0 0 10px;
+  color: #f3fbff;
+  font-size: 32px;
+  line-height: 1.05;
+}
+.bnt-planet-panel__copy {
+  margin: 0;
+  color: rgba(219, 238, 247, 0.92);
+  line-height: 1.65;
+  font-size: 15px;
+}
+.bnt-planet-panel__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f6fbff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.bnt-planet-panel__status--claimable {
+  border-color: rgba(87, 219, 121, 0.36);
+  background: rgba(20, 74, 28, 0.36);
+  color: #cbffd5;
+}
+.bnt-planet-panel__status--owned {
+  border-color: rgba(94, 196, 255, 0.34);
+  background: rgba(8, 54, 88, 0.34);
+  color: #d4f3ff;
+}
+.bnt-planet-panel__status--hostile {
+  border-color: rgba(255, 121, 121, 0.34);
+  background: rgba(92, 18, 18, 0.34);
+  color: #ffd4d4;
+}
+.bnt-planet-panel__meta {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bnt-planet-panel__tile {
+  padding: 14px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+.bnt-planet-panel__tile-label {
+  display: block;
+  color: rgba(153, 213, 240, 0.85);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 6px;
+}
+.bnt-planet-panel__tile-value {
+  display: block;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: bold;
+}
+.bnt-planet-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.bnt-planet-panel__action {
+  display: inline-block;
+  padding: 10px 14px;
+  border: 1px solid rgba(113, 201, 255, 0.28);
+  background: rgba(11, 37, 63, 0.94);
+  color: #effbff;
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.bnt-planet-panel__action:hover {
+  background: rgba(28, 72, 114, 0.98);
+}
+.bnt-planet-panel__action--primary {
+  border-color: rgba(120, 255, 160, 0.35);
+  background: linear-gradient(180deg, rgba(22, 106, 49, 0.96), rgba(14, 71, 33, 0.98));
+  color: #f5fff7;
+}
+.bnt-planet-panel__action--danger {
+  border-color: rgba(255, 133, 133, 0.36);
+  background: linear-gradient(180deg, rgba(120, 28, 28, 0.96), rgba(74, 14, 14, 0.98));
+  color: #fff0f0;
+}
+.bnt-planet-panel__hint {
+  margin-top: 12px;
+  color: rgba(196, 225, 238, 0.85);
+  font-size: 13px;
+  line-height: 1.55;
+}
+@media (max-width: 860px) {
+  .bnt-planet-panel__hero {
+    grid-template-columns: 1fr;
+  }
+  .bnt-planet-panel__meta {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+</style>
+HTML;
+    }
+
+    $title = bnt_planet_escape((string) ($options['title'] ?? bnt_planet_name_label($planetinfo)));
+    $eyebrow = bnt_planet_escape((string) ($options['eyebrow'] ?? 'Planet Control'));
+    $copy = bnt_planet_escape((string) ($options['copy'] ?? ''));
+    $status = bnt_planet_escape((string) ($options['status'] ?? 'Planet'));
+    $statusClass = bnt_planet_escape((string) ($options['status_class'] ?? 'owned'));
+    $owner = bnt_planet_escape((string) ($options['owner'] ?? 'Unknown'));
+    $sectorId = NUMBER((int) ($planetinfo['sector_id'] ?? 0));
+    $colonists = NUMBER((int) ($planetinfo['colonists'] ?? 0));
+    $credits = NUMBER((int) ($planetinfo['credits'] ?? 0));
+    $base = ((string) ($planetinfo['base'] ?? 'N') === 'Y') ? 'Built' : 'None';
+    $market = ((string) ($planetinfo['sells'] ?? 'N') === 'Y') ? 'Selling' : 'Closed';
+    $hint = trim((string) ($options['hint'] ?? ''));
+    $actions = $options['actions'] ?? array();
+
+    echo "<section class='bnt-planet-panel'>\n";
+    echo "  <div class='bnt-planet-panel__hero'>\n";
+    echo "    <div>\n";
+    echo "      <div class='bnt-planet-panel__eyebrow'>{$eyebrow}</div>\n";
+    echo "      <div class='bnt-planet-panel__status bnt-planet-panel__status--{$statusClass}'>{$status}</div>\n";
+    echo "      <h2 class='bnt-planet-panel__title'>{$title}</h2>\n";
+    echo "      <p class='bnt-planet-panel__copy'>{$copy}</p>\n";
+    if (!empty($actions)) {
+        echo "      <div class='bnt-planet-panel__actions'>\n";
+        foreach ($actions as $action) {
+            $href = bnt_planet_escape((string) ($action['href'] ?? 'main.php'));
+            $label = bnt_planet_escape((string) ($action['label'] ?? 'Continue'));
+            $class = bnt_planet_escape((string) ($action['class'] ?? ''));
+            echo "        <a class='bnt-planet-panel__action {$class}' href='{$href}'>{$label}</a>\n";
+        }
+        echo "      </div>\n";
+    }
+    if ($hint !== '') {
+        echo "      <p class='bnt-planet-panel__hint'>{$hint}</p>\n";
+    }
+    echo "    </div>\n";
+    echo "    <div class='bnt-planet-panel__meta'>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Sector</span><span class='bnt-planet-panel__tile-value'>{$sectorId}</span></div>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Owner</span><span class='bnt-planet-panel__tile-value'>{$owner}</span></div>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Colonists</span><span class='bnt-planet-panel__tile-value'>{$colonists}</span></div>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Stored Credits</span><span class='bnt-planet-panel__tile-value'>{$credits}</span></div>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Base</span><span class='bnt-planet-panel__tile-value'>" . bnt_planet_escape($base) . "</span></div>\n";
+    echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Market</span><span class='bnt-planet-panel__tile-value'>" . bnt_planet_escape($market) . "</span></div>\n";
+    echo "    </div>\n";
+    echo "  </div>\n";
+    echo "</section>\n";
+}
+
 // Get the Player Info
 $result = $db->Execute("SELECT * FROM {$db->prefix}ships WHERE email=?;", array($username));
 db_op_result ($db, $result, __LINE__, __FILE__, $db_logging);
@@ -104,14 +304,34 @@ if (!is_bool($planetinfo) && $planetinfo != false )
 
     if (($planetinfo['owner'] == 0  || $planetinfo['defeated'] == 'Y') && $command != "capture")
     {
-        if ($planetinfo['owner'] == 0)
-        {
-            echo "$l_planet_unowned.<br><br>";
+        $captureHref = "planet.php?planet_id=$planet_id&command=capture";
+        $captureHint = "Capturing an unclaimed planet immediately makes it yours. Once captured, you can land, transfer cargo, store credits, and start building the world into a long-term asset.";
+        if ($planetinfo['defeated'] == 'Y') {
+            $captureHint = "This planet has already been defeated and is ready to be claimed. Capture it now to take ownership and unlock full planet management.";
         }
-        $capture_link = "<a href=planet.php?planet_id=$planet_id&command=capture>$l_planet_capture1</a>";
-        $l_planet_capture2 = str_replace ("[capture]", $capture_link, $l_planet_capture2);
-        echo "$l_planet_capture2.<br><br>";
-        echo "<br>";
+        bnt_planet_render_panel(
+            $planetinfo,
+            array(
+                'eyebrow' => 'Planet Discovery',
+                'title' => bnt_planet_name_label($planetinfo, 'Unclaimed World'),
+                'status' => ($planetinfo['defeated'] == 'Y') ? 'Ready To Claim' : 'Unclaimed Planet',
+                'status_class' => 'claimable',
+                'owner' => 'No owner',
+                'copy' => 'You are in orbit around a world that is not currently under active control. This is a claimable opportunity, not just background scenery.',
+                'hint' => $captureHint,
+                'actions' => array(
+                    array(
+                        'href' => $captureHref,
+                        'label' => 'Capture Planet',
+                        'class' => 'bnt-planet-panel__action--primary',
+                    ),
+                    array(
+                        'href' => 'main.php',
+                        'label' => 'Back To Cockpit',
+                    ),
+                ),
+            )
+        );
         text_GOTOMAIN ();
         include "footer.php";
         die ();
@@ -140,6 +360,60 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             $l_planet_named = str_replace ("[name]", $ownerinfo['character_name'], $l_planet_named);
             $l_planet_named = str_replace ("[planetname]", $planetinfo['name'], $l_planet_named);
             echo "$l_planet_named<br><br>";
+        }
+
+        $ownerName = (string) ($ownerinfo['character_name'] ?? $l_unknown);
+        if ($planetinfo['owner'] == $playerinfo['ship_id']) {
+            bnt_planet_render_panel(
+                $planetinfo,
+                array(
+                    'eyebrow' => 'Planet Control',
+                    'status' => 'You Control This Planet',
+                    'status_class' => 'owned',
+                    'owner' => $ownerName,
+                    'copy' => 'This world is under your command. From here you can land, transfer cargo, manage production, build a base, and decide whether the planet sells to outsiders.',
+                    'hint' => 'If this is your first planet: land on it, transfer some cargo or credits, then consider building a base once you have enough ore, organics, goods, and credits stored here.',
+                    'actions' => array(
+                        array('href' => "planet.php?planet_id=$planet_id&command=land", 'label' => 'Land On Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
+                        array('href' => 'planet_report.php', 'label' => 'Open Planet Report'),
+                    ),
+                )
+            );
+        } elseif ($planetinfo['corp'] == $playerinfo['team'] && $playerinfo['team'] > 0) {
+            bnt_planet_render_panel(
+                $planetinfo,
+                array(
+                    'eyebrow' => 'Team Planet',
+                    'status' => 'Friendly Team World',
+                    'status_class' => 'owned',
+                    'owner' => $ownerName,
+                    'copy' => 'This planet belongs to your team network, so you can work with it as a friendly asset while coordinating with the owner and your corporation.',
+                    'hint' => 'Friendly planets are useful logistics anchors. Land if you need local access, or use transfers and reports to support team operations.',
+                    'actions' => array(
+                        array('href' => "planet.php?planet_id=$planet_id&command=land", 'label' => 'Land On Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
+                        array('href' => 'planet_report.php', 'label' => 'Open Planet Report'),
+                    ),
+                )
+            );
+        } else {
+            bnt_planet_render_panel(
+                $planetinfo,
+                array(
+                    'eyebrow' => 'Foreign World',
+                    'status' => 'Owned By Another Pilot',
+                    'status_class' => 'hostile',
+                    'owner' => $ownerName,
+                    'copy' => 'This planet is already under another pilot’s control. You can inspect, scan, trade if the market is open, or attack if you are prepared for the consequences.',
+                    'hint' => 'Use scan first if you need intel. Attack only if you are ready for planetary defenses, retaliation, and the wider PvP consequences around this sector.',
+                    'actions' => array(
+                        array('href' => "planet.php?planet_id=$planet_id&command=scan", 'label' => 'Scan Planet'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=attack", 'label' => 'Attack Planet', 'class' => 'bnt-planet-panel__action--danger'),
+                        array('href' => 'main.php', 'label' => 'Back To Cockpit'),
+                    ),
+                )
+            );
         }
 
         if ($playerinfo['ship_id'] == $planetinfo['owner'])
@@ -864,6 +1138,9 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             $update = $db->Execute("UPDATE {$db->prefix}planets SET corp=0, owner=$playerinfo[ship_id], base='N', defeated='N' WHERE planet_id=$planet_id");
             db_op_result ($db, $update, __LINE__, __FILE__, $db_logging);
             $ownership = calc_ownership ($playerinfo['sector']);
+            $planetinfo['owner'] = $playerinfo['ship_id'];
+            $planetinfo['base'] = 'N';
+            $planetinfo['defeated'] = 'N';
 
             if (!empty($ownership))
             {
@@ -888,6 +1165,22 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             }
 
             playerlog ($db, $playerinfo['ship_id'], LOG_PLANET_CAPTURED, "$planetinfo[colonists]|$planetinfo[credits]|$planetowner");
+            bnt_planet_render_panel(
+                $planetinfo,
+                array(
+                    'eyebrow' => 'Capture Successful',
+                    'status' => 'Planet Secured',
+                    'status_class' => 'owned',
+                    'owner' => (string) $playerinfo['character_name'],
+                    'copy' => 'This world is now under your control. You can land, move resources in and out, and start building it into a production and defense anchor for this sector.',
+                    'hint' => 'Best next step: land on the planet or open the transfer screen so you can start stocking it with cargo, credits, or colonists.',
+                    'actions' => array(
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Open Planet Controls', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=land", 'label' => 'Land On Planet'),
+                        array('href' => 'main.php', 'label' => 'Back To Cockpit'),
+                    ),
+                )
+            );
         }
         elseif ($command == "capture" &&  ($planetinfo['owner'] == 0 || $planetinfo['defeated'] == 'Y'))
         {
