@@ -41,12 +41,14 @@ if (!$allow_navcomp)
     die ();
 }
 
-if (!isset($_REQUEST['state']))
+if (isset($_REQUEST['state']) && $_REQUEST['state'] !== '' && ctype_digit((string) $_REQUEST['state']))
 {
-    $_REQUEST['state'] = '';
+    $state = (int) $_REQUEST['state'];
 }
-
-$state = $_REQUEST['state'];
+else
+{
+    $state = 0;
+}
 
 unset ($stop_sector);
 
