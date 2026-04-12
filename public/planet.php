@@ -66,7 +66,7 @@ function bnt_planet_name_label(array $planetinfo, string $fallback = 'Unnamed Pl
     return $fallback;
 }
 
-function bnt_planet_render_panel(array $planetinfo, array $options = array()): void
+function bnt_planet_print_styles(): void
 {
     static $stylesPrinted = false;
 
@@ -274,6 +274,11 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
 </style>
 HTML;
     }
+}
+
+function bnt_planet_render_panel(array $planetinfo, array $options = array()): void
+{
+    bnt_planet_print_styles();
 
     $title = bnt_planet_escape((string) ($options['title'] ?? bnt_planet_name_label($planetinfo)));
     $eyebrow = bnt_planet_escape((string) ($options['eyebrow'] ?? 'Planet Control'));
@@ -370,6 +375,7 @@ function bnt_planet_owner_actions(array $planetinfo, array $playerinfo, int $pla
 
 function bnt_planet_render_card(string $eyebrow, string $title, string $copy, string $bodyHtml = ''): void
 {
+    bnt_planet_print_styles();
     echo "<section class='bnt-planet-card'>\n";
     echo "  <div class='bnt-planet-card__eyebrow'>" . bnt_planet_escape($eyebrow) . "</div>\n";
     echo "  <h3 class='bnt-planet-card__title'>" . bnt_planet_escape($title) . "</h3>\n";
@@ -392,6 +398,7 @@ function bnt_planet_action_links_html(array $actions): string
     return $html;
 }
 
+bnt_planet_print_styles();
 echo "<div class='bnt-planet-legacy'>\n";
 
 // Get the Player Info
@@ -405,7 +412,14 @@ $planetinfo = null;
 // Check if planet_id is valid.
 if ($planet_id <= 0 )
 {
-    echo "Invalid Planet<br><br>";
+    bnt_planet_render_card(
+        'Planet Control',
+        'Invalid Planet',
+        'That planet reference is not valid.',
+        bnt_planet_action_links_html(array(
+            array('href' => 'main.php', 'label' => 'Back To Cockpit', 'class' => 'bnt-planet-panel__action--primary'),
+        ))
+    );
     text_GOTOMAIN ();
     include "footer.php";
     die ();
@@ -422,7 +436,14 @@ $planetinfo = $result3->fields;
 // Check to see if it returned valid planet info.
 if (!$result3 instanceof ADORecordSet || (is_bool($planetinfo) && $planetinfo == false))
 {
-  echo "Invalid Planet<br><br>";
+  bnt_planet_render_card(
+      'Planet Control',
+      'Invalid Planet',
+      'That planet could not be found.',
+      bnt_planet_action_links_html(array(
+          array('href' => 'main.php', 'label' => 'Back To Cockpit', 'class' => 'bnt-planet-panel__action--primary'),
+      ))
+  );
   text_GOTOMAIN ();
   die ();
 }
@@ -438,7 +459,14 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             db_op_result ($db, $resx, __LINE__, __FILE__, $db_logging);
         }
 
-        echo "$l_planet_none <p>";
+        bnt_planet_render_card(
+            'Planet Navigation',
+            'Wrong Sector',
+            trim($l_planet_none),
+            bnt_planet_action_links_html(array(
+                array('href' => 'main.php', 'label' => 'Back To Cockpit', 'class' => 'bnt-planet-panel__action--primary'),
+            ))
+        );
         text_GOTOMAIN ();
         include "footer.php";
         die ();
