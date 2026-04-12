@@ -1143,6 +1143,7 @@ echo "</div>\n";
 echo "<div class='ck-panel'>\n";
 echo "  <div class='ck-sec'>PERSONAL</div>\n";
 echo "  <nav class='ck-nav'>\n";
+echo "    <a class='ck-cmd' href='search.php'>Search</a>\n";
 echo "    <a class='ck-cmd' href='profile.php?ship_id=" . (int) $playerinfo['ship_id'] . "'>Profile</a>\n";
 echo "    <a class='ck-cmd' href='options.php'>Edit Profile</a>\n";
 echo "    <a class='ck-cmd' href='missions.php'>Missions" . ($missionsClaimable > 0 ? " ({$missionsClaimable})" : "") . "</a>\n";

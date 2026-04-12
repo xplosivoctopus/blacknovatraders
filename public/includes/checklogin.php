@@ -43,7 +43,52 @@ function checklogin ()
         if (!defined('BNT_HEADER_RENDERED')) {
             include "header.php";
         }
-        echo str_replace("[here]", "<a href='index.php'>" . $l->get('l_here') . "</a>", $l->get('l_global_needlogin'));
+        echo <<<HTML
+<style>
+.bnt-auth-gate {
+  width: min(760px, calc(100% - 24px));
+  margin: 18px auto 28px;
+  border: 1px solid rgba(0, 238, 255, 0.16);
+  background: linear-gradient(135deg, rgba(4,15,30,0.98), rgba(8,26,50,0.96));
+  box-shadow: 0 10px 36px rgba(0,0,0,0.42);
+}
+.bnt-auth-gate__inner {
+  padding: 24px 26px 26px;
+}
+.bnt-auth-gate__eyebrow {
+  color: #7edfff;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.bnt-auth-gate__title {
+  margin: 0 0 8px;
+  color: #f2fbff;
+  font-size: 30px;
+}
+.bnt-auth-gate__copy {
+  margin: 0;
+  color: rgba(220, 238, 248, 0.9);
+  line-height: 1.65;
+}
+.bnt-auth-gate__actions {
+  margin-top: 18px;
+}
+</style>
+<section class="bnt-auth-gate">
+  <div class="bnt-auth-gate__inner">
+    <div class="bnt-auth-gate__eyebrow">Authentication Required</div>
+    <h1 class="bnt-auth-gate__title">Sign In Required</h1>
+    <p class="bnt-auth-gate__copy">This area of BlackNova Traders requires an authenticated session. Sign in to continue to the requested page.</p>
+    <div class="bnt-auth-gate__actions">
+HTML;
+        TEXT_GOTOLOGIN();
+        echo <<<HTML
+    </div>
+  </div>
+</section>
+HTML;
         if (!defined('BNT_FOOTER_RENDERED')) {
             include "footer.php";
         }

@@ -112,6 +112,9 @@ This changelog is organized by project state and change area rather than by date
   - `public/profile.php`
   - `public/search.php`
   - `public/includes/search.php`
+- Added a unified in-game search experience for players, planets, sectors, and inbox threads in `public/search.php`, with the cockpit now linking to it directly.
+- Reworked the player profile page to use cached profile snapshots where appropriate and to present a clearer public/private split between self-view or admin intel and limited public pilot info.
+- Reworked the login-required gate in `public/includes/checklogin.php` so protected pages fail with a clearer player-facing sign-in screen instead of the older plain text prompt.
 
 ### Ranking, score, and bounty changes
 

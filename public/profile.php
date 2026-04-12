@@ -34,60 +34,23 @@ $viewer = $viewerRes->fields;
 
 $profileShipId = (int) ($_GET['ship_id'] ?? 0);
 $profileName = trim((string) ($_GET['name'] ?? ''));
-$rankedPlayerSql = bnt_rankings_base_player_sql(false);
-
-if ($profileShipId > 0) {
-    $profileRes = $db->Execute(
-        "SELECT ranked.live_score AS score,
-                ranked.raw_asset_value,
-                ranked.liquid_wealth,
-                ranked.planet_count,
-                ranked.bounty_total,
-                s.ship_id, s.character_name, s.ship_name, s.team, s.turns_used, s.last_login, s.rating, s.sector,
-                s.hull, s.engines, s.power, s.computer, s.sensors, s.armor, s.shields, s.beams, s.torp_launchers, s.cloak,
-                s.ship_destroyed, t.team_name
-           FROM {$db->prefix}ships s
-      LEFT JOIN {$db->prefix}teams t ON s.team = t.id
-      LEFT JOIN ({$rankedPlayerSql}) ranked ON ranked.ship_id = s.ship_id
-          WHERE s.ship_id=? LIMIT 1",
-        array($profileShipId)
-    );
-} elseif ($profileName !== '') {
-    $profileRes = $db->Execute(
-        "SELECT ranked.live_score AS score,
-                ranked.raw_asset_value,
-                ranked.liquid_wealth,
-                ranked.planet_count,
-                ranked.bounty_total,
-                s.ship_id, s.character_name, s.ship_name, s.team, s.turns_used, s.last_login, s.rating, s.sector,
-                s.hull, s.engines, s.power, s.computer, s.sensors, s.armor, s.shields, s.beams, s.torp_launchers, s.cloak,
-                s.ship_destroyed, t.team_name
-           FROM {$db->prefix}ships s
-      LEFT JOIN {$db->prefix}teams t ON s.team = t.id
-      LEFT JOIN ({$rankedPlayerSql}) ranked ON ranked.ship_id = s.ship_id
-          WHERE s.character_name=? LIMIT 1",
-        array($profileName)
-    );
-} else {
-    $profileRes = $db->Execute(
-        "SELECT ranked.live_score AS score,
-                ranked.raw_asset_value,
-                ranked.liquid_wealth,
-                ranked.planet_count,
-                ranked.bounty_total,
-                s.ship_id, s.character_name, s.ship_name, s.team, s.turns_used, s.last_login, s.rating, s.sector,
-                s.hull, s.engines, s.power, s.computer, s.sensors, s.armor, s.shields, s.beams, s.torp_launchers, s.cloak,
-                s.ship_destroyed, t.team_name
-           FROM {$db->prefix}ships s
-      LEFT JOIN {$db->prefix}teams t ON s.team = t.id
-      LEFT JOIN ({$rankedPlayerSql}) ranked ON ranked.ship_id = s.ship_id
-          WHERE s.ship_id=? LIMIT 1",
-        array((int) $viewer['ship_id'])
-    );
+$lookupShipId = $profileShipId > 0 ? $profileShipId : null;
+$lookupName = $profileName !== '' ? $profileName : null;
+$useCachedProfile = true;
+if ($lookupShipId === null && $lookupName === null) {
+    $lookupShipId = (int) $viewer['ship_id'];
+    $useCachedProfile = false;
 }
-db_op_result($db, $profileRes, __LINE__, __FILE__, $db_logging);
+if ($lookupShipId !== null && $lookupShipId === (int) $viewer['ship_id']) {
+    $useCachedProfile = false;
+}
+if ($lookupName !== null && strcasecmp($lookupName, (string) $viewer['character_name']) === 0) {
+    $useCachedProfile = false;
+}
 
-if (!$profileRes || $profileRes->EOF) {
+$profile = bnt_api_find_player_snapshot($lookupShipId, $lookupName, $useCachedProfile);
+
+if ($profile === null) {
     $title = 'Player Profile';
     include "header.php";
     echo "<div style='width:min(1100px, calc(100% - 24px)); margin:16px auto 28px; color:#dbefff;'>";
@@ -98,7 +61,6 @@ if (!$profileRes || $profileRes->EOF) {
     exit;
 }
 
-$profile = $profileRes->fields;
 $profile['score'] = (int) ($profile['score'] ?? 0);
 $profile['raw_asset_value'] = (int) ($profile['raw_asset_value'] ?? 0);
 $profile['liquid_wealth'] = (int) ($profile['liquid_wealth'] ?? 0);
@@ -126,18 +88,37 @@ if (!empty($techStats)) {
     $avgTech = round(array_sum($techStats) / count($techStats), 1);
 }
 
-$rankRes = $db->Execute(
-    "SELECT COUNT(*) + 1 AS rank_position FROM (" . bnt_rankings_base_player_sql(true) . ") ranked_players WHERE ranked_players.raw_asset_value > ?",
-    array($profile['raw_asset_value'])
-);
-db_op_result($db, $rankRes, __LINE__, __FILE__, $db_logging);
-$rankPosition = ($rankRes && !$rankRes->EOF) ? (int) $rankRes->fields['rank_position'] : 0;
+$rankPosition = (int) (bnt_api_get_rank_position((int) $profile['raw_asset_value'], (int) $profile['turns_used']) ?? 0);
 if ((int) $profile['turns_used'] < 1) {
     $rankPosition = 0;
 }
 
 $isOwnProfile = ((int) $viewer['ship_id'] === (int) $profile['ship_id']);
 $isContact = bnt_is_contact((int) $viewer['ship_id'], (int) $profile['ship_id']);
+$isPrivilegedViewer = $isOwnProfile || bnt_is_admin_user();
+
+function bnt_profile_activity_label(string $lastLogin): string
+{
+    $timestamp = strtotime($lastLogin);
+    if ($timestamp === false) {
+        return 'Unknown';
+    }
+
+    $delta = max(0, time() - $timestamp);
+    if ($delta < 900) {
+        return 'Active recently';
+    }
+    if ($delta < 86400) {
+        return 'Active today';
+    }
+    if ($delta < 604800) {
+        return 'Active this week';
+    }
+
+    return 'Away for a while';
+}
+
+$activityLabel = bnt_profile_activity_label((string) $profile['last_login']);
 
 include "header.php";
 
@@ -288,7 +269,9 @@ if (!empty($profile['team_name'])) {
 }
 echo " · Status <strong>" . (((string) $profile['ship_destroyed'] === 'Y') ? 'Destroyed' : 'Active') . "</strong></div>";
 echo "<div class='profile-actions'>";
-if (!$isOwnProfile) {
+if ($isOwnProfile) {
+    echo "<a href='options.php'>Edit Profile</a>";
+} else {
     echo "<a href='mailto2.php?name=" . rawurlencode((string) $profile['character_name']) . "'>Send Message</a>";
     if (!$isContact) {
         echo "<a href='contacts.php?search=" . rawurlencode((string) $profile['character_name']) . "'>Add To Contacts</a>";
@@ -307,30 +290,49 @@ echo "<h2>Overview</h2>";
 echo "<div class='profile-stat-grid'>";
 echo "<div class='profile-stat'><span class='profile-stat__label'>Rank</span><span class='profile-stat__value'>" . ($rankPosition > 0 ? NUMBER($rankPosition) : 'N/A') . "</span></div>";
 echo "<div class='profile-stat'><span class='profile-stat__label'>Score</span><span class='profile-stat__value'>" . NUMBER($profile['score']) . "</span></div>";
-echo "<div class='profile-stat'><span class='profile-stat__label'>Turns Used</span><span class='profile-stat__value'>" . NUMBER($profile['turns_used']) . "</span></div>";
 echo "<div class='profile-stat'><span class='profile-stat__label'>Reputation</span><span class='profile-stat__value'>" . NUMBER($rating) . "</span></div>";
+echo "<div class='profile-stat'><span class='profile-stat__label'>Status</span><span class='profile-stat__value'>" . htmlspecialchars($activityLabel, ENT_QUOTES, 'UTF-8') . "</span></div>";
 echo "</div>";
 echo "<div style='height:16px;'></div>";
 echo "<div class='profile-meta-list'>";
 echo "<div class='profile-meta-row'><span>Character</span><strong>" . htmlspecialchars((string) $profile['character_name'], ENT_QUOTES, 'UTF-8') . "</strong></div>";
 echo "<div class='profile-meta-row'><span>Ship</span><strong>" . htmlspecialchars((string) $profile['ship_name'], ENT_QUOTES, 'UTF-8') . "</strong></div>";
-echo "<div class='profile-meta-row'><span>Last Login</span><strong>" . htmlspecialchars((string) $profile['last_login'], ENT_QUOTES, 'UTF-8') . "</strong></div>";
-echo "<div class='profile-meta-row'><span>Average Tech</span><strong>" . htmlspecialchars((string) NUMBER($avgTech), ENT_QUOTES, 'UTF-8') . "</strong></div>";
 echo "<div class='profile-meta-row'><span>Team</span><strong>" . htmlspecialchars((string) ($profile['team_name'] ?: 'Independent'), ENT_QUOTES, 'UTF-8') . "</strong></div>";
+echo "<div class='profile-meta-row'><span>Activity</span><strong>" . htmlspecialchars($activityLabel, ENT_QUOTES, 'UTF-8') . "</strong></div>";
 echo "</div>";
 echo "</section>";
 
-echo "<section class='profile-panel'>";
-echo "<h2>Ship Technology</h2>";
-echo "<div class='profile-tech-grid'>";
-foreach ($techStats as $label => $value) {
-    echo "<div class='profile-tech-card'>";
-    echo "<span class='profile-tech-card__name'>" . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . "</span>";
-    echo "<span class='profile-tech-card__value'>" . NUMBER($value) . "</span>";
+if ($isPrivilegedViewer) {
+    echo "<section class='profile-panel'>";
+    echo "<h2>Private Ship Intelligence</h2>";
+    echo "<div class='profile-meta-list' style='margin-bottom:16px;'>";
+    echo "<div class='profile-meta-row'><span>Turns Used</span><strong>" . NUMBER($profile['turns_used']) . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Last Login</span><strong>" . htmlspecialchars((string) $profile['last_login'], ENT_QUOTES, 'UTF-8') . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Average Tech</span><strong>" . htmlspecialchars((string) NUMBER($avgTech), ENT_QUOTES, 'UTF-8') . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Liquid Wealth</span><strong>" . NUMBER($profile['liquid_wealth']) . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Planets Owned</span><strong>" . NUMBER($profile['planet_count']) . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Open Bounty</span><strong>" . NUMBER($profile['bounty_total']) . "</strong></div>";
     echo "</div>";
+    echo "<div class='profile-tech-grid'>";
+    foreach ($techStats as $label => $value) {
+        echo "<div class='profile-tech-card'>";
+        echo "<span class='profile-tech-card__name'>" . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . "</span>";
+        echo "<span class='profile-tech-card__value'>" . NUMBER($value) . "</span>";
+        echo "</div>";
+    }
+    echo "</div>";
+    echo "</section>";
+} else {
+    echo "<section class='profile-panel'>";
+    echo "<h2>Pilot Summary</h2>";
+    echo "<div class='profile-meta-list'>";
+    echo "<div class='profile-meta-row'><span>Standing</span><strong>" . ($rankPosition > 0 ? '#' . NUMBER($rankPosition) : 'Unranked') . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Public Intel</span><strong>Limited</strong></div>";
+    echo "<div class='profile-meta-row'><span>Contact</span><strong>" . ($isContact ? 'In your contacts' : 'Not in contacts') . "</strong></div>";
+    echo "<div class='profile-meta-row'><span>Ship Details</span><strong>Private</strong></div>";
+    echo "</div>";
+    echo "</section>";
 }
-echo "</div>";
-echo "</section>";
 echo "</div>";
 echo "</div>";
 
