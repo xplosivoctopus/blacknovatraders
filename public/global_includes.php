@@ -26,6 +26,7 @@ include_once "includes/auth.php";
 include_once "includes/timer.php";
 include_once "includes/adminlog.php";
 include_once "includes/addons.php";
+include_once "includes/achievements.php";
 include_once "includes/api.php";
 include_once "includes/bigtitle.php";
 include_once "includes/bnt_autoload.php";

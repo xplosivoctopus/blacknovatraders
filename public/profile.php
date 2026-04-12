@@ -66,6 +66,7 @@ $profile['raw_asset_value'] = (int) ($profile['raw_asset_value'] ?? 0);
 $profile['liquid_wealth'] = (int) ($profile['liquid_wealth'] ?? 0);
 $profile['planet_count'] = (int) ($profile['planet_count'] ?? 0);
 $profile['bounty_total'] = (int) ($profile['bounty_total'] ?? 0);
+bnt_achievement_sync_player_state((int) $profile['ship_id']);
 $title = $profile['character_name'] . ' Profile';
 
 $rating = (int) $profile['rating'];
@@ -119,6 +120,8 @@ function bnt_profile_activity_label(string $lastLogin): string
 }
 
 $activityLabel = bnt_profile_activity_label((string) $profile['last_login']);
+$achievementCount = bnt_achievement_count((int) $profile['ship_id']);
+$recentAchievements = bnt_achievement_get_recent((int) $profile['ship_id'], 6);
 
 include "header.php";
 
@@ -292,6 +295,7 @@ echo "<div class='profile-stat'><span class='profile-stat__label'>Rank</span><sp
 echo "<div class='profile-stat'><span class='profile-stat__label'>Score</span><span class='profile-stat__value'>" . NUMBER($profile['score']) . "</span></div>";
 echo "<div class='profile-stat'><span class='profile-stat__label'>Reputation</span><span class='profile-stat__value'>" . NUMBER($rating) . "</span></div>";
 echo "<div class='profile-stat'><span class='profile-stat__label'>Status</span><span class='profile-stat__value'>" . htmlspecialchars($activityLabel, ENT_QUOTES, 'UTF-8') . "</span></div>";
+echo "<div class='profile-stat'><span class='profile-stat__label'>Achievements</span><span class='profile-stat__value'>" . NUMBER($achievementCount) . "</span></div>";
 echo "</div>";
 echo "<div style='height:16px;'></div>";
 echo "<div class='profile-meta-list'>";
@@ -333,6 +337,26 @@ if ($isPrivilegedViewer) {
     echo "</div>";
     echo "</section>";
 }
+echo "<section class='profile-panel'>";
+echo "<h2>Achievement Case</h2>";
+if (!empty($recentAchievements)) {
+    echo "<div class='profile-tech-grid'>";
+    foreach ($recentAchievements as $achievement) {
+        echo "<div class='profile-tech-card'>";
+        echo "<span class='profile-tech-card__name'>" . htmlspecialchars((string) $achievement['icon'], ENT_QUOTES, 'UTF-8') . " · " . htmlspecialchars((string) $achievement['title'], ENT_QUOTES, 'UTF-8') . "</span>";
+        echo "<span class='profile-tech-card__value' style='font-size:12px; line-height:1.5; font-family:var(--font-body, sans-serif);'>" . htmlspecialchars((string) $achievement['description'], ENT_QUOTES, 'UTF-8') . "</span>";
+        echo "</div>";
+    }
+    echo "</div>";
+} else {
+    echo "<div class='profile-meta-list'>";
+    echo "<div class='profile-meta-row'><span>Achievements</span><strong>None unlocked yet</strong></div>";
+    echo "</div>";
+}
+echo "<div class='profile-actions' style='margin-top:16px;'>";
+echo "<a href='achievements.php?ship_id=" . (int) $profile['ship_id'] . "'>View Full Achievement Case</a>";
+echo "</div>";
+echo "</section>";
 echo "</div>";
 echo "</div>";
 

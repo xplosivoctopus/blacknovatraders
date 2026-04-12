@@ -106,6 +106,7 @@ if ($flag == 1)
         else
         {
             bnt_onboarding_note_move((int) $playerinfo['ship_id'], (int) $sector);
+            bnt_achievement_note_move((int) $playerinfo['ship_id'], (int) $sector);
             bnt_missions_note_move((int) $playerinfo['ship_id'], (int) $sector);
         }
     }

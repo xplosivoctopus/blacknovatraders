@@ -755,6 +755,7 @@ else
             {
                 bnt_onboarding_note_upgrade((int) $playerinfo['ship_id']);
                 bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], 'special');
+                bnt_achievement_note_upgrade((int) $playerinfo['ship_id']);
                 bnt_missions_note_upgrade((int) $playerinfo['ship_id']);
             }
 
@@ -1025,6 +1026,7 @@ else
             {
                 bnt_onboarding_note_trade((int) $playerinfo['ship_id']);
                 bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], (string) $sectorinfo['port_type']);
+                bnt_achievement_note_trade((int) $playerinfo['ship_id']);
                 bnt_missions_note_trade((int) $playerinfo['ship_id'], (int) abs($total_cost));
             }
 

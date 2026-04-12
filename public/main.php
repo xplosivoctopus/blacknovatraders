@@ -45,10 +45,12 @@ if ($liveRankingData !== null) {
 }
 
 bnt_onboarding_sync_player_state($playerinfo);
+bnt_achievement_sync_player_state((int) $playerinfo['ship_id']);
 $onboardingProgress = bnt_onboarding_should_track_ship((int) $playerinfo['ship_id'])
     ? bnt_onboarding_get_progress((int) $playerinfo['ship_id'])
     : null;
 $onboardingNextMission = ($onboardingProgress !== null) ? bnt_onboarding_next_mission($onboardingProgress) : null;
+$achievementCount = bnt_achievement_count((int) $playerinfo['ship_id']);
 
 bnt_missions_activate_eligible((int) $playerinfo['ship_id']);
 bnt_missions_sync_player_state((int) $playerinfo['ship_id']);
@@ -1145,6 +1147,7 @@ echo "  <div class='ck-sec'>PERSONAL</div>\n";
 echo "  <nav class='ck-nav'>\n";
 echo "    <a class='ck-cmd' href='search.php'>Search</a>\n";
 echo "    <a class='ck-cmd' href='profile.php?ship_id=" . (int) $playerinfo['ship_id'] . "'>Profile</a>\n";
+echo "    <a class='ck-cmd' href='achievements.php'>Achievements" . ($achievementCount > 0 ? " ({$achievementCount})" : "") . "</a>\n";
 echo "    <a class='ck-cmd' href='options.php'>Edit Profile</a>\n";
 echo "    <a class='ck-cmd' href='missions.php'>Missions" . ($missionsClaimable > 0 ? " ({$missionsClaimable})" : "") . "</a>\n";
 echo "    <a class='ck-cmd' href='notifications.php'>Notifications" . ($notification_total > 0 ? " ({$notification_total})" : "") . "</a>\n";
