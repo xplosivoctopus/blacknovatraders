@@ -207,13 +207,13 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
   text-align: left;
 }
 .bnt-planet-card {
-  width: min(760px, calc(100% - 24px));
+  width: min(1040px, calc(100% - 24px));
   margin: 0 auto 18px;
-  padding: 20px 22px;
-  border: 1px solid rgba(118, 208, 255, 0.22);
-  background: linear-gradient(180deg, rgba(7, 19, 36, 0.96), rgba(12, 28, 49, 0.94));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-  text-align: left;
+  padding: 22px 24px 20px;
+  border: 1px solid rgba(100, 210, 255, 0.22);
+  background: linear-gradient(180deg, rgba(6, 16, 30, 0.98), rgba(10, 24, 42, 0.96));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  text-align: center;
 }
 .bnt-planet-card__eyebrow {
   color: #86dcff;
@@ -225,10 +225,11 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
 .bnt-planet-card__title {
   margin: 0 0 8px;
   color: #f2fbff;
-  font-size: 28px;
+  font-size: 30px;
 }
 .bnt-planet-card__copy {
-  margin: 0 0 16px;
+  margin: 0 auto 16px;
+  max-width: 760px;
   color: rgba(219, 238, 247, 0.9);
   line-height: 1.6;
 }
@@ -252,6 +253,15 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+  justify-content: center;
+}
+.bnt-planet-card form {
+  display: inline-block;
+  width: min(100%, 780px);
+  text-align: center;
+}
+.bnt-planet-card table {
+  margin: 0 auto;
 }
 @media (max-width: 860px) {
   .bnt-planet-panel__hero {
