@@ -395,8 +395,8 @@ function bnt_onboarding_sync_player_state(array $playerinfo): void
         (string) ($playerinfo['dev_lssd'] ?? 'N') === 'Y'
     );
 
-    if ((int) ($playerinfo['sector'] ?? -1) === 1) {
-        bnt_onboarding_mark_complete($shipId, 'move_sector_1', 'sync:sector-1');
+    if ((int) ($playerinfo['sector'] ?? -1) > 0) {
+        bnt_onboarding_mark_complete($shipId, 'move_sector_1', 'sync:left-sol');
     }
 
     if ((int) ($playerinfo['sector'] ?? -1) === 0 && bnt_onboarding_has_completion($shipId, 'move_sector_1')) {
@@ -432,8 +432,8 @@ function bnt_onboarding_note_scan(int $shipId, int $sectorId): void
 
 function bnt_onboarding_note_move(int $shipId, int $sectorId): void
 {
-    if ($sectorId === 1) {
-        bnt_onboarding_mark_complete($shipId, 'move_sector_1', 'move:1');
+    if ($sectorId > 0) {
+        bnt_onboarding_mark_complete($shipId, 'move_sector_1', 'move:left-sol');
     }
 
     if ($sectorId === 0 && bnt_onboarding_has_completion($shipId, 'move_sector_1')) {
