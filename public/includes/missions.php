@@ -229,14 +229,18 @@ function bnt_missions_record_event(int $shipId, string $missionKey, string $even
         return;
     }
 
+    $existingRes = $db->Execute(
+        "SELECT event_key FROM {$db->prefix}mission_events WHERE ship_id=? AND mission_key=? AND event_key=? LIMIT 1",
+        array($shipId, $missionKey, $eventKey)
+    );
+    if ($existingRes && !$existingRes->EOF) {
+        return; // Duplicate event, no progress
+    }
+
     $db->Execute(
         "INSERT IGNORE INTO {$db->prefix}mission_events (ship_id, mission_key, event_key, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
         array($shipId, $missionKey, $eventKey)
     );
-
-    if ((int) $db->Affected_Rows() < 1) {
-        return; // Duplicate event, no progress
-    }
 
     $newProgress = $currentProgress + 1;
     $objective   = (int) $def['objective'];
