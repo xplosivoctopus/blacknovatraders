@@ -1074,70 +1074,67 @@ if ($notification_total > 0) {
 }
 
 if ($onboardingProgress !== null) {
-    if (!empty($onboardingProgress['is_complete'])) {
-    } else {
+    if (empty($onboardingProgress['is_complete'])) {
         echo "<section class='ck-onboard'>\n";
         echo "  <div class='ck-onboard__eyebrow'>Starter Flight</div>\n";
         echo "  <div class='ck-onboard__top'>\n";
         echo "    <div>\n";
         echo "      <h2 class='ck-onboard__title'>Start here if this is your first session</h2>\n";
         echo "      <p class='ck-onboard__copy'>This guided route teaches the core early-game loop through the real UI: scan nearby space, leave Sol, dock at a port, trade, come back, and buy an upgrade. Each step pays out bonus credits so a new pilot can recover from trial-and-error.</p>\n";
-    }
-    echo "    </div>\n";
-    echo "    <div class='ck-onboard__status'>\n";
-    echo "      <span class='ck-onboard__status-label'>Progress</span>\n";
-    echo "      <span class='ck-onboard__status-value'>" . NUMBER((int) $onboardingProgress['completed_count']) . " / " . NUMBER((int) $onboardingProgress['total_count']) . "</span>\n";
-    echo "    </div>\n";
-    echo "  </div>\n";
-    echo "  <div class='ck-onboard__grid'>\n";
-    echo "    <div class='ck-onboard__focus'>\n";
-    echo "      <span class='ck-onboard__label'>Current Objective</span>\n";
-    if ($onboardingNextMission !== null) {
-        echo "      <h3 class='ck-onboard__mission-title'>" . htmlspecialchars((string) $onboardingNextMission['title'], ENT_QUOTES, 'UTF-8') . "</h3>\n";
-        echo "      <p class='ck-onboard__mission-copy'>" . htmlspecialchars((string) $onboardingNextMission['description'], ENT_QUOTES, 'UTF-8') . "</p>\n";
-        echo "      <p class='ck-onboard__reward'>Reward +" . NUMBER((int) $onboardingNextMission['reward_credits']) . " credits</p>\n";
-        if ((int) $playerinfo['turns'] < 1) {
-            echo "      <span class='ck-onboard__cta ck-onboard__cta--disabled'>Turns regenerating &mdash; check back soon</span>\n";
-        } else {
-            $ctaAttributes = '';
-            if (!empty($onboardingNextMission['action_modal'])) {
-                $ctaAttributes .= " data-modal-fetch='1'";
-                $ctaAttributes .= " data-modal-title='" . htmlspecialchars((string) ($onboardingNextMission['action_modal_title'] ?? $onboardingNextMission['action_label']), ENT_QUOTES, 'UTF-8') . "'";
-                if (!empty($onboardingNextMission['action_refresh_on_close'])) {
-                    $ctaAttributes .= " data-refresh-on-close='1'";
+        echo "    </div>\n";
+        echo "    <div class='ck-onboard__status'>\n";
+        echo "      <span class='ck-onboard__status-label'>Progress</span>\n";
+        echo "      <span class='ck-onboard__status-value'>" . NUMBER((int) $onboardingProgress['completed_count']) . " / " . NUMBER((int) $onboardingProgress['total_count']) . "</span>\n";
+        echo "    </div>\n";
+        echo "  </div>\n";
+        echo "  <div class='ck-onboard__grid'>\n";
+        echo "    <div class='ck-onboard__focus'>\n";
+        echo "      <span class='ck-onboard__label'>Current Objective</span>\n";
+        if ($onboardingNextMission !== null) {
+            echo "      <h3 class='ck-onboard__mission-title'>" . htmlspecialchars((string) $onboardingNextMission['title'], ENT_QUOTES, 'UTF-8') . "</h3>\n";
+            echo "      <p class='ck-onboard__mission-copy'>" . htmlspecialchars((string) $onboardingNextMission['description'], ENT_QUOTES, 'UTF-8') . "</p>\n";
+            echo "      <p class='ck-onboard__reward'>Reward +" . NUMBER((int) $onboardingNextMission['reward_credits']) . " credits</p>\n";
+            if ((int) $playerinfo['turns'] < 1) {
+                echo "      <span class='ck-onboard__cta ck-onboard__cta--disabled'>Turns regenerating &mdash; check back soon</span>\n";
+            } else {
+                $ctaAttributes = '';
+                if (!empty($onboardingNextMission['action_modal'])) {
+                    $ctaAttributes .= " data-modal-fetch='1'";
+                    $ctaAttributes .= " data-modal-title='" . htmlspecialchars((string) ($onboardingNextMission['action_modal_title'] ?? $onboardingNextMission['action_label']), ENT_QUOTES, 'UTF-8') . "'";
+                    if (!empty($onboardingNextMission['action_refresh_on_close'])) {
+                        $ctaAttributes .= " data-refresh-on-close='1'";
+                    }
                 }
+                echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'" . $ctaAttributes . ">" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
             }
-            echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'" . $ctaAttributes . ">" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
+        } else {
+            echo "      <h3 class='ck-onboard__mission-title'>What&#8217;s next?</h3>\n";
+            echo "      <p class='ck-onboard__mission-copy'>You&#8217;ve mastered the basics. Here are four paths to grow your standing in the galaxy:</p>\n";
+            echo "      <div class='ck-onboard__nextsteps'>\n";
+            echo "        <a class='ck-onboard__nextstep' href='traderoute.php'><span class='ck-onboard__nextstep-title'>Trade Routes</span><span class='ck-onboard__nextstep-desc'>Automate profitable cargo runs between ports to earn credits while you sleep.</span></a>\n";
+            echo "        <a class='ck-onboard__nextstep' href='planet_report.php'><span class='ck-onboard__nextstep-title'>Planets</span><span class='ck-onboard__nextstep-desc'>Colonize uninhabited worlds to generate passive income and build a powerbase.</span></a>\n";
+            echo "        <a class='ck-onboard__nextstep' href='teams.php'><span class='ck-onboard__nextstep-title'>Teams</span><span class='ck-onboard__nextstep-desc'>Join or form a team to pool resources, share sectors, and coordinate attacks.</span></a>\n";
+            echo "        <a class='ck-onboard__nextstep' href='missions.php'><span class='ck-onboard__nextstep-title'>Missions</span><span class='ck-onboard__nextstep-desc'>Take on repeatable missions to earn extra credits as you explore the galaxy.</span></a>\n";
+            echo "      </div>\n";
+            echo "      <p class='ck-onboard__reward'>Completion bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits claimed</p>\n";
         }
-    } else {
-        echo "      <h3 class='ck-onboard__mission-title'>What&#8217;s next?</h3>\n";
-        echo "      <p class='ck-onboard__mission-copy'>You&#8217;ve mastered the basics. Here are four paths to grow your standing in the galaxy:</p>\n";
-        echo "      <div class='ck-onboard__nextsteps'>\n";
-        echo "        <a class='ck-onboard__nextstep' href='traderoute.php'><span class='ck-onboard__nextstep-title'>Trade Routes</span><span class='ck-onboard__nextstep-desc'>Automate profitable cargo runs between ports to earn credits while you sleep.</span></a>\n";
-        echo "        <a class='ck-onboard__nextstep' href='planet_report.php'><span class='ck-onboard__nextstep-title'>Planets</span><span class='ck-onboard__nextstep-desc'>Colonize uninhabited worlds to generate passive income and build a powerbase.</span></a>\n";
-        echo "        <a class='ck-onboard__nextstep' href='teams.php'><span class='ck-onboard__nextstep-title'>Teams</span><span class='ck-onboard__nextstep-desc'>Join or form a team to pool resources, share sectors, and coordinate attacks.</span></a>\n";
-        echo "        <a class='ck-onboard__nextstep' href='missions.php'><span class='ck-onboard__nextstep-title'>Missions</span><span class='ck-onboard__nextstep-desc'>Take on repeatable missions to earn extra credits as you explore the galaxy.</span></a>\n";
+        echo "    </div>\n";
+        echo "    <div class='ck-onboard__list'>\n";
+        echo "      <span class='ck-onboard__label'>Mission Chain</span>\n";
+        echo "      <div class='ck-onboard__list-grid'>\n";
+        foreach ($onboardingProgress['missions'] as $mission) {
+            $stateClass = !empty($mission['is_complete']) ? ' ck-onboard__mission--done' : '';
+            echo "        <div class='ck-onboard__mission{$stateClass}'>\n";
+            echo "          <div>\n";
+            echo "            <span class='ck-onboard__mission-name'>" . htmlspecialchars((string) $mission['title'], ENT_QUOTES, 'UTF-8') . "</span>\n";
+            echo "            <span class='ck-onboard__mission-meta'>+" . NUMBER((int) $mission['reward_credits']) . " credits</span>\n";
+            echo "          </div>\n";
+            echo "          <span class='ck-onboard__mission-state'>" . (!empty($mission['is_complete']) ? 'Complete' : 'Pending') . "</span>\n";
+            echo "        </div>\n";
+        }
         echo "      </div>\n";
-        echo "      <p class='ck-onboard__reward'>Completion bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits claimed</p>\n";
-    }
-    echo "    </div>\n";
-    echo "    <div class='ck-onboard__list'>\n";
-    echo "      <span class='ck-onboard__label'>Mission Chain</span>\n";
-    echo "      <div class='ck-onboard__list-grid'>\n";
-    foreach ($onboardingProgress['missions'] as $mission) {
-        $stateClass = !empty($mission['is_complete']) ? ' ck-onboard__mission--done' : '';
-        echo "        <div class='ck-onboard__mission{$stateClass}'>\n";
-        echo "          <div>\n";
-        echo "            <span class='ck-onboard__mission-name'>" . htmlspecialchars((string) $mission['title'], ENT_QUOTES, 'UTF-8') . "</span>\n";
-        echo "            <span class='ck-onboard__mission-meta'>+" . NUMBER((int) $mission['reward_credits']) . " credits</span>\n";
-        echo "          </div>\n";
-        echo "          <span class='ck-onboard__mission-state'>" . (!empty($mission['is_complete']) ? 'Complete' : 'Pending') . "</span>\n";
-        echo "        </div>\n";
-    }
-    echo "      </div>\n";
-    echo "    </div>\n";
-    echo "  </div>\n";
-    if (empty($onboardingProgress['is_complete'])) {
+        echo "    </div>\n";
+        echo "  </div>\n";
         echo "</section>\n";
     }
 }
