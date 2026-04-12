@@ -193,6 +193,19 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
   font-size: 13px;
   line-height: 1.55;
 }
+.bnt-planet-legacy {
+  width: min(1040px, calc(100% - 24px));
+  margin: 0 auto;
+  text-align: center;
+}
+.bnt-planet-legacy table {
+  margin: 0 auto;
+}
+.bnt-planet-legacy form {
+  display: inline-block;
+  max-width: 100%;
+  text-align: left;
+}
 @media (max-width: 860px) {
   .bnt-planet-panel__hero {
     grid-template-columns: 1fr;
@@ -247,10 +260,12 @@ HTML;
     echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Stored Credits</span><span class='bnt-planet-panel__tile-value'>{$credits}</span></div>\n";
     echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Base</span><span class='bnt-planet-panel__tile-value'>" . bnt_planet_escape($base) . "</span></div>\n";
     echo "      <div class='bnt-planet-panel__tile'><span class='bnt-planet-panel__tile-label'>Market</span><span class='bnt-planet-panel__tile-value'>" . bnt_planet_escape($market) . "</span></div>\n";
-    echo "    </div>\n";
+        echo "    </div>\n";
     echo "  </div>\n";
     echo "</section>\n";
 }
+
+echo "<div class='bnt-planet-legacy'>\n";
 
 // Get the Player Info
 $result = $db->Execute("SELECT * FROM {$db->prefix}ships WHERE email=?;", array($username));
@@ -1210,6 +1225,7 @@ if ($allow_ibank)
 }
 echo "<a href =\"bounty.php\">$l_by_placebounty</A><p>";
 
+echo "</div>\n";
 text_GOTOMAIN ();
 include "footer.php";
 ?>
