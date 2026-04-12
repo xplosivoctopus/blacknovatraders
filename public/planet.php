@@ -206,6 +206,53 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
   max-width: 100%;
   text-align: left;
 }
+.bnt-planet-card {
+  width: min(760px, calc(100% - 24px));
+  margin: 0 auto 18px;
+  padding: 20px 22px;
+  border: 1px solid rgba(118, 208, 255, 0.22);
+  background: linear-gradient(180deg, rgba(7, 19, 36, 0.96), rgba(12, 28, 49, 0.94));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  text-align: left;
+}
+.bnt-planet-card__eyebrow {
+  color: #86dcff;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.bnt-planet-card__title {
+  margin: 0 0 8px;
+  color: #f2fbff;
+  font-size: 28px;
+}
+.bnt-planet-card__copy {
+  margin: 0 0 16px;
+  color: rgba(219, 238, 247, 0.9);
+  line-height: 1.6;
+}
+.bnt-planet-card__label {
+  display: block;
+  margin-bottom: 6px;
+  color: #d7f4ff;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bnt-planet-card__input {
+  width: min(100%, 360px);
+  padding: 10px 12px;
+  border: 1px solid rgba(126, 203, 255, 0.26);
+  background: rgba(4, 11, 21, 0.9);
+  color: #f6fdff;
+}
+.bnt-planet-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
 @media (max-width: 860px) {
   .bnt-planet-panel__hero {
     grid-template-columns: 1fr;
@@ -309,6 +356,16 @@ function bnt_planet_owner_actions(array $planetinfo, array $playerinfo, int $pla
     }
 
     return $actions;
+}
+
+function bnt_planet_render_card(string $eyebrow, string $title, string $copy, string $bodyHtml = ''): void
+{
+    echo "<section class='bnt-planet-card'>\n";
+    echo "  <div class='bnt-planet-card__eyebrow'>" . bnt_planet_escape($eyebrow) . "</div>\n";
+    echo "  <h3 class='bnt-planet-card__title'>" . bnt_planet_escape($title) . "</h3>\n";
+    echo "  <p class='bnt-planet-card__copy'>" . bnt_planet_escape($copy) . "</p>\n";
+    echo $bodyHtml;
+    echo "</section>\n";
 }
 
 echo "<div class='bnt-planet-legacy'>\n";
@@ -676,22 +733,40 @@ if (!is_bool($planetinfo) && $planetinfo != false )
         }
         elseif ($command == "name")
         {
-            // Name menu
-            echo "<form action=\"planet.php?planet_id=$planet_id&command=cname\" method=\"post\">";
-            echo "$l_planet_iname:  ";
-            echo "<input type=\"text\" name=\"new_name\" size=\"20\" maxlength=\"20\" value=\"$planetinfo[name]\"><br><br>";
-            echo "<input type=\"submit\" value=\"$l_submit\"><input type=\"reset\" value=\"$l_reset\"><br><br>";
-            echo "</form>";
+            $currentName = bnt_planet_escape((string) ($planetinfo['name'] ?? ''));
+            $bodyHtml = "<form action=\"planet.php?planet_id=$planet_id&command=cname\" method=\"post\">";
+            $bodyHtml .= "<label class='bnt-planet-card__label' for='planet-name-input'>Planet Name</label>";
+            $bodyHtml .= "<input class='bnt-planet-card__input' id='planet-name-input' type='text' name='new_name' size='20' maxlength='20' value=\"$currentName\">";
+            $bodyHtml .= "<div class='bnt-planet-card__actions'>";
+            $bodyHtml .= "<input class='bnt-planet-panel__action bnt-planet-panel__action--primary' type='submit' value=\"" . bnt_planet_escape($l_submit) . "\">";
+            $bodyHtml .= "<input class='bnt-planet-panel__action' type='reset' value=\"" . bnt_planet_escape($l_reset) . "\">";
+            $bodyHtml .= "<a class='bnt-planet-panel__action' href='planet.php?planet_id=$planet_id'>Back To Planet</a>";
+            $bodyHtml .= "</div>";
+            $bodyHtml .= "</form>";
+            bnt_planet_render_card(
+                'Planet Identity',
+                'Rename This Planet',
+                'Set a clear name for this world so it is easier to recognize in orbit, in reports, and throughout your logistics network.',
+                $bodyHtml
+            );
         }
         elseif ($command == "cname")
         {
-            // Name2 menu
             $new_name = trim (strip_tags ($_POST['new_name']) );
             $new_name = addslashes ($new_name);
             $result5 = $db->Execute("UPDATE {$db->prefix}planets SET name='$new_name' WHERE planet_id=$planet_id");
             db_op_result ($db, $result5, __LINE__, __FILE__, $db_logging);
             $new_name = stripslashes ($new_name);
-            echo "$l_planet_cname $new_name.";
+            $bodyHtml = "<div class='bnt-planet-card__actions'>";
+            $bodyHtml .= "<a class='bnt-planet-panel__action bnt-planet-panel__action--primary' href='planet.php?planet_id=$planet_id'>Return To Planet</a>";
+            $bodyHtml .= "<a class='bnt-planet-panel__action' href='planet.php?planet_id=$planet_id&command=name'>Rename Again</a>";
+            $bodyHtml .= "</div>";
+            bnt_planet_render_card(
+                'Planet Identity',
+                'Planet Renamed',
+                trim($l_planet_cname . ' ' . $new_name . '.'),
+                $bodyHtml
+            );
         }
         elseif ($command == "land")
         {
