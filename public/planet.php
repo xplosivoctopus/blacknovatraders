@@ -265,6 +265,52 @@ HTML;
     echo "</section>\n";
 }
 
+function bnt_planet_owner_actions(array $planetinfo, array $playerinfo, int $planetId, bool $allowGenesisDestroy): array
+{
+    $actions = array();
+    $isLanded = ((string) ($playerinfo['on_planet'] ?? 'N') === 'Y' && (int) ($playerinfo['planet_id'] ?? 0) === $planetId);
+
+    $actions[] = array(
+        'href' => "planet.php?planet_id=$planetId&command=" . ($isLanded ? 'leave' : 'land'),
+        'label' => $isLanded ? 'Leave Surface' : 'Land On Planet',
+        'class' => 'bnt-planet-panel__action--primary',
+    );
+    $actions[] = array(
+        'href' => "planet.php?planet_id=$planetId&command=transfer",
+        'label' => 'Transfer Cargo',
+    );
+    $actions[] = array(
+        'href' => "planet.php?planet_id=$planetId&command=name",
+        'label' => 'Rename Planet',
+    );
+    $actions[] = array(
+        'href' => "planet.php?planet_id=$planetId&command=sell",
+        'label' => ((string) ($planetinfo['sells'] ?? 'N') === 'Y') ? 'Close Market' : 'Open Market',
+    );
+
+    if ((string) ($planetinfo['base'] ?? 'N') !== 'Y') {
+        $actions[] = array(
+            'href' => "planet.php?planet_id=$planetId&command=base",
+            'label' => 'Build Base',
+        );
+    }
+
+    $actions[] = array(
+        'href' => 'planet_report.php',
+        'label' => 'Open Planet Report',
+    );
+
+    if ($allowGenesisDestroy) {
+        $actions[] = array(
+            'href' => "planet.php?planet_id=$planetId&destroy=1",
+            'label' => 'Destroy Planet',
+            'class' => 'bnt-planet-panel__action--danger',
+        );
+    }
+
+    return $actions;
+}
+
 echo "<div class='bnt-planet-legacy'>\n";
 
 // Get the Player Info
@@ -388,11 +434,7 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                     'owner' => $ownerName,
                     'copy' => 'This world is under your command. From here you can land, transfer cargo, manage production, build a base, and decide whether the planet sells to outsiders.',
                     'hint' => 'If this is your first planet: land on it, transfer some cargo or credits, then consider building a base once you have enough ore, organics, goods, and credits stored here.',
-                    'actions' => array(
-                        array('href' => "planet.php?planet_id=$planet_id&command=land", 'label' => 'Land On Planet', 'class' => 'bnt-planet-panel__action--primary'),
-                        array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
-                        array('href' => 'planet_report.php', 'label' => 'Open Planet Report'),
-                    ),
+                    'actions' => bnt_planet_owner_actions($planetinfo, $playerinfo, $planet_id, (bool) $allow_genesis_destroy),
                 )
             );
         } elseif ($planetinfo['corp'] == $playerinfo['team'] && $playerinfo['team'] > 0) {
@@ -406,7 +448,7 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                     'copy' => 'This planet belongs to your team network, so you can work with it as a friendly asset while coordinating with the owner and your corporation.',
                     'hint' => 'Friendly planets are useful logistics anchors. Land if you need local access, or use transfers and reports to support team operations.',
                     'actions' => array(
-                        array('href' => "planet.php?planet_id=$planet_id&command=land", 'label' => 'Land On Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=" . (((string) ($playerinfo['on_planet'] ?? 'N') === 'Y' && (int) ($playerinfo['planet_id'] ?? 0) === $planet_id) ? 'leave' : 'land'), 'label' => (((string) ($playerinfo['on_planet'] ?? 'N') === 'Y' && (int) ($playerinfo['planet_id'] ?? 0) === $planet_id) ? 'Leave Surface' : 'Land On Planet'), 'class' => 'bnt-planet-panel__action--primary'),
                         array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
                         array('href' => 'planet_report.php', 'label' => 'Open Planet Report'),
                     ),
