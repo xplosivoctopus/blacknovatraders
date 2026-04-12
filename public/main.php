@@ -1745,7 +1745,9 @@ echo "</div>\n"; // end ck-wrap
 
       if (activeRequest.status >= 200 && activeRequest.status < 300) {
         renderModalHtml(activeRequest.responseText);
-        refreshOnClose = !!(requestOptions && requestOptions.refreshOnClose);
+        if (requestOptions && Object.prototype.hasOwnProperty.call(requestOptions, 'refreshOnClose')) {
+          refreshOnClose = !!requestOptions.refreshOnClose;
+        }
       } else {
         body.innerHTML = '<div class="scan-modal-error">Unable to load content.</div>';
       }
