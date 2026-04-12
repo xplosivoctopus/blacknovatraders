@@ -934,6 +934,115 @@ if ($playerinfo['sector'] != 0) {
 }
 .ck-port-img:hover { border-color:var(--border-hot); box-shadow:0 0 16px rgba(0,238,255,0.2); }
 
+/* ── Center: Sector Overview ─────────────────────────────── */
+.ck-sector-overview {
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at top right, rgba(0,238,255,0.08), transparent 42%),
+    linear-gradient(180deg, rgba(7,20,34,0.98), rgba(5,14,26,0.98));
+}
+.ck-sector-overview__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.ck-sector-overview__eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8dc9e5;
+}
+.ck-sector-overview__title {
+  margin: 0 0 6px;
+  font-family: var(--font-hud);
+  font-size: 18px;
+  color: #f4fbff;
+}
+.ck-sector-overview__copy {
+  margin: 0;
+  max-width: 640px;
+  color: var(--text-prime);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.ck-sector-overview__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--border-mid);
+  background: rgba(255,255,255,0.04);
+  color: #d6f6ff;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ck-sector-overview__meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ck-sector-overview__tile {
+  padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.035);
+}
+.ck-sector-overview__tile-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8dc9e5;
+}
+.ck-sector-overview__tile-value {
+  display: block;
+  font-family: var(--font-hud);
+  font-size: 14px;
+  color: #fff;
+}
+.ck-sector-overview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ck-sector-overview__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-mid);
+  background: rgba(8,26,44,0.9);
+  color: var(--text-prime);
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ck-sector-overview__action:hover {
+  background: rgba(18,58,92,0.96);
+  border-color: var(--border-hot);
+  color: #fff;
+}
+.ck-sector-overview__action--primary {
+  border-color: rgba(120,255,160,0.35);
+  background: linear-gradient(180deg, rgba(22,106,49,0.96), rgba(14,71,33,0.98));
+  color: #f5fff7;
+}
+.ck-sector-overview__action--scan {
+  border-color: rgba(0,238,255,0.32);
+  color: var(--cyan);
+}
+
 /* ── Center: Sector Objects ──────────────────────────────── */
 .ck-objects { padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .ck-objects:last-child { border-bottom: none; }
@@ -1001,9 +1110,12 @@ if ($playerinfo['sector'] != 0) {
 .ck-fullscan:hover { background:var(--violet-dim); color:#fff; }
 @media (max-width: 1100px) {
   .ck-hud-cargo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ck-sector-overview__meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .ck-hud-cargo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ck-sector-overview__top { flex-direction: column; }
+  .ck-sector-overview__meta { grid-template-columns: 1fr; }
 }
 </style>
 
@@ -1306,6 +1418,43 @@ if ($sectorinfo['port_type'] != "none" && strlen($sectorinfo['port_type']) > 0) 
 } else {
     echo "  <div class='ck-port-none'>" . $l->get('l_tradingport') . " &mdash; " . $l->get('l_none') . "</div>\n";
 }
+
+$sectorStatusLabel = ($playerinfo['sector'] == 0)
+    ? 'Sol Hub'
+    : (($num_links > 2) ? 'Active Junction' : (($num_links > 0) ? 'Outer Lane' : 'Dead End'));
+$sectorCopy = "You are in sector " . NUMBER((int) $sectorinfo['sector_id']) . " inside " . htmlspecialchars($zoneinfo['zone_name']) . ". ";
+if ($playerinfo['sector'] == 0) {
+    $sectorCopy .= "Sol is the safest starting anchor in the universe. Use the depot, plot routes, and launch your first trading runs from here.";
+} elseif ($sectorinfo['port_type'] != "none" && strlen($sectorinfo['port_type']) > 0) {
+    $sectorCopy .= "This sector supports a " . ucfirst(t_port($sectorinfo['port_type'])) . " port, making it a good stop for trading, resupply, or checking nearby opportunities.";
+} else {
+    $sectorCopy .= "There is no trading port here, so this sector is better suited for travel, scouting, and interacting with whatever ships, defenses, or planets are present.";
+}
+
+echo "  <section class='ck-sector-overview'>\n";
+echo "    <div class='ck-sector-overview__top'>\n";
+echo "      <div>\n";
+echo "        <span class='ck-sector-overview__eyebrow'>Sector Overview</span>\n";
+echo "        <h2 class='ck-sector-overview__title'>Operational Picture</h2>\n";
+echo "        <p class='ck-sector-overview__copy'>{$sectorCopy}</p>\n";
+echo "      </div>\n";
+echo "      <span class='ck-sector-overview__status'>{$sectorStatusLabel}</span>\n";
+echo "    </div>\n";
+echo "    <div class='ck-sector-overview__meta'>\n";
+echo "      <div class='ck-sector-overview__tile'><span class='ck-sector-overview__tile-label'>Warp Links</span><span class='ck-sector-overview__tile-value'>" . NUMBER((int) $num_links) . "</span></div>\n";
+echo "      <div class='ck-sector-overview__tile'><span class='ck-sector-overview__tile-label'>Planets</span><span class='ck-sector-overview__tile-value'>" . NUMBER((int) $num_planets) . "</span></div>\n";
+echo "      <div class='ck-sector-overview__tile'><span class='ck-sector-overview__tile-label'>Detected Ships</span><span class='ck-sector-overview__tile-value'>" . NUMBER((int) $ships_detected) . "</span></div>\n";
+echo "      <div class='ck-sector-overview__tile'><span class='ck-sector-overview__tile-label'>Sector Defenses</span><span class='ck-sector-overview__tile-value'>" . NUMBER((int) $num_defences) . "</span></div>\n";
+echo "    </div>\n";
+echo "    <div class='ck-sector-overview__actions'>\n";
+if ($sectorinfo['port_type'] != "none" && strlen($sectorinfo['port_type']) > 0) {
+    echo "      <a class='ck-sector-overview__action ck-sector-overview__action--primary' href='port.php' data-modal-fetch='1' data-modal-title='" . $l->get('l_tradingport') . "'>Open Port</a>\n";
+}
+echo "      <a class='ck-sector-overview__action ck-sector-overview__action--scan' href='lrscan.php?sector=*' data-modal-fetch='1' data-modal-title='" . $l->get('l_fullscan') . "' data-refresh-on-close='1'>Full Scan</a>\n";
+echo "      <a class='ck-sector-overview__action' href='navcomp.php'>Navigation Computer</a>\n";
+echo "      <a class='ck-sector-overview__action' href='ranking.php'>Rankings</a>\n";
+echo "    </div>\n";
+echo "  </section>\n";
 
 // Planets
 echo "  <div class='ck-objects'>\n";
