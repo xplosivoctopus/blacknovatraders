@@ -77,20 +77,6 @@ else
 </div><br>
 <?php
 
-if ($footer_show_time == true) // Make the SF logo a little bit larger to balance the extra line from the benchmark for page generation
-{
-    $sf_logo_type = '14';
-}
-else
-{
-    $sf_logo_type = '11';
-}
-
-if (preg_match("/index.php/i", $_SERVER['PHP_SELF']) || preg_match("/igb.php/i", $_SERVER['PHP_SELF']))
-{
-    $sf_logo_type++; // Make the SF logo darker for all pages except login
-}
-
 if (!isset($_GET['lang']))
 {
     $link = '';
@@ -100,9 +86,10 @@ else
     $link = "?lang=" . $_GET['lang'];
 }
 
-echo "<div style='position:absolute; float:left; text-align:left'><a href='https://www.sourceforge.net/projects/blacknova'><img style='border:0;' src='https://sflogo.sourceforge.net/sflogo.php?group_id=14248&amp;type=" . $sf_logo_type . "' alt='Blacknova Traders at SourceForge.net'></a></div>";
+echo "<div style='position:absolute; float:left; text-align:left'><a href='https://www.sourceforge.net/projects/blacknova'><img style='border:0;' src='https://sflogo.sourceforge.net/sflogo.php?group_id=14248&amp;type=11' alt='Blacknova Traders at SourceForge.net'></a> &nbsp; <a class='github-button' href='https://github.com/xplosivoctopus/BlackNovaTraders' data-color-scheme='no-preference: dark_high_contrast; light: dark_high_contrast; dark: dark_high_contrast;' data-size='large' aria-label='Download xplosivoctopus/BlackNovaTraders on GitHub'>GitHub</a></div>";
 echo "<div style='font-size:smaller; text-align:right'><a class='new_link' href='news.php" . $link . "'>" . $l->get('l_local_news') . "</a></div>";
-echo "<div style='font-size:smaller; text-align:right'>&copy;2000-2012 Ron Harwood &amp; the BNT Dev team</div>";
+echo "<div style='font-size:smaller; text-align:right'>&copy;2000&ndash;2012 Ron Harwood &amp; the BNT Dev team</div>";
+echo "<div style='font-size:smaller; text-align:right'>&copy;2024&ndash;2026 <a class='new_link' href='https://xplosivgaming.com/invite/GVHJPETJ' target='_blank' rel='noopener noreferrer'>XplosivGaming</a> &mdash; Complete redesign &amp; overhaul</div>";
 if ($footer_show_debug == true)
 {
     echo "<div style='font-size:smaller; text-align:right'>" . number_format($elapsed,2) . " " . $l->get('l_seconds') . " " . $l->get('l_time_gen_page') ." / " . floor(memory_get_peak_usage() / 1024) . $l->get('l_peak_mem') . "</div>";
@@ -110,6 +97,25 @@ if ($footer_show_debug == true)
 bnt_render_addon_hook('page_footer', array('page' => basename($_SERVER['PHP_SELF'] ?? '')));
 ?>
 </div><!-- /.bnt-page -->
+
+<div id="bnt-cookie-banner" style="display:none">
+  <span id="bnt-cookie-banner-text">
+    We use cookies to keep you logged in and to make the game work. By playing BlackNova Traders you agree to our use of cookies.
+  </span>
+  <button id="bnt-cookie-accept">Got it</button>
+</div>
+<script>
+(function () {
+  if (!localStorage.getItem('bnt_cookie_ok')) {
+    document.getElementById('bnt-cookie-banner').style.display = 'flex';
+  }
+  document.getElementById('bnt-cookie-accept').addEventListener('click', function () {
+    localStorage.setItem('bnt_cookie_ok', '1');
+    document.getElementById('bnt-cookie-banner').style.display = 'none';
+  });
+}());
+</script>
+
 </body>
 </html>
 <?php

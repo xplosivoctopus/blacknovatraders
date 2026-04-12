@@ -1,0 +1,266 @@
+# BlackNova Traders Playtest Comparison
+
+Date: 2026-04-11
+
+Sources compared:
+- Claude playtest reports provided by user
+- Codex live playtest through the normal player UI on `http://localhost:8082`
+
+## Executive Summary
+
+Both playtests agree on the big picture:
+- The core loop is functional: create account, log in, move, scan, trade, upgrade, expand.
+- The game is learnable only by experimentation or by reading old external guidance.
+- Player-facing data is not consistently trustworthy.
+- There are at least two urgent security/exposure issues.
+
+The most urgent fixes from the combined reports are:
+1. Fix `port2.php` commodity-trade CSRF validation.
+2. Remove public access to sensitive admin/server configuration in `settings.php`.
+3. Fix the `teams.php` SQL error after team creation.
+4. Fix player-facing data mismatches: score, profile wealth, notifications unread state, reputation boards.
+5. Add first-session onboarding and clarify trading terminology.
+
+## Overlap: Findings Both Playtests Hit
+
+### Security / Exposure
+
+- `settings.php` is exposed to normal players and leaks internal information.
+  - Claude: accessible pre-login, exposes admin name, admin level, addon filesystem paths.
+  - Codex: confirmed normal players can view admin names, admin levels, addon metadata, and full local paths.
+  - Priority: `P0`
+
+### Onboarding / UX
+
+- New-player onboarding is too weak.
+  - Both reports found that the game does not explain turns, trading direction, safety zones, progression, or what to do first.
+  - Both reports recommend a guided first-session flow and better inline explanations.
+  - Priority: `P1`
+
+- Trading terminology is misleading.
+  - Claude: “Buying/Selling” is from the port’s perspective and will be read backwards.
+  - Codex: same confusion during the first play pass; the UI does not make the direction clear.
+  - Priority: `P1`
+
+- Search flow is confusing.
+  - Claude found the form/button path broken due to POST/GET mismatch.
+  - Codex independently observed that direct query-string search works while the visible form behavior is misleading.
+  - Priority: `P1`
+
+- Navigation is overloaded and inconsistent.
+  - Both reports found too many top-level options and poor hierarchy.
+  - Both reports called out ambiguity between `Settings`, `Options`, `Edit Profile`, and related pages.
+  - Priority: `P2`
+
+### Data / Trustworthiness
+
+- Score and ranking signals are inconsistent/confusing.
+  - Claude found multiple “Score” concepts shown simultaneously.
+  - Codex found ranking/profile/dashboard values updating unevenly and reading as opportunistic recomputations.
+  - Priority: `P1`
+
+- Notifications/read state is unreliable.
+  - Claude saw captain’s log/notifications not reflecting meaningful gameplay events.
+  - Codex confirmed unread counters can show `0` while older notification items still appear in the feed.
+  - Priority: `P1`
+
+- Captain’s Log is not useful enough.
+  - Claude found it only records logins.
+  - Codex confirmed log usefulness was very low in practice and mostly login/logout noise.
+  - Priority: `P2`
+
+### Balance / Progression
+
+- Safe trading dominates the early and midgame.
+  - Claude documented fixed profitable routes with no risk or price decay.
+  - Codex found the same overall shape: safe movement, abundant turns, low tension, and large rewards from low-risk actions.
+  - Priority: `P1`
+
+- Planet capture is too strong relative to effort.
+  - Claude: free capture with major value gain and no meaningful cost.
+  - Codex: one free unowned-planet capture immediately produced a large ranking jump.
+  - Priority: `P1`
+
+## Claude-Only Findings
+
+These were in Claude’s report and were not directly covered in the Codex session.
+
+### Critical
+
+- `BUG-1`: Commodity trading in `port2.php` accepts missing/fake CSRF tokens.
+  - Priority: `P0`
+
+- `BUG-2`: `teams.php` shows raw SQL error after team creation:
+  - `SQLSTATE[23000]: Integrity constraint violation: 1052 Column 'admin' in where clause is ambiguous`
+  - Priority: `P0`
+
+### High
+
+- Negative trade quantities are silently coerced positive.
+  - Priority: `P1`
+
+- Special-port CSRF expiry gives the wrong error message.
+  - Priority: `P1`
+
+- Special-port upgrade silently ignores wrong field names and can return an empty response.
+  - Priority: `P1`
+
+### Medium / Low
+
+- Forgot password submission gives no success/failure feedback.
+- `zoneedit.php` always says the space section does not exist.
+- `info_publiclist.php` renders blank.
+- Realspace preset UX is confusing.
+- Multiple typos and copy issues: `Emegency`, `addtional`, `commodites`, `reccommended`.
+- Upgrade pricing is JS-only.
+- Full scan spends a turn with no up-front warning.
+- Team power ranking does not update even with an active team.
+- IGB flow is discoverability-poor and off-pattern.
+- `Most Notorious` leaderboard appears inverted.
+- Profile/captain’s log timestamps appear timezone-inconsistent.
+- Bounty dropdown includes autogenerated bot names.
+
+### Claude-Only Balance Notes
+
+- Detailed route economics across sectors `0, 1, 331, 338, 453`.
+- Strong evidence that goods/ore routes dominate energy by a large margin.
+- Score in rankings appears to track turns used, creating grind-first incentives.
+- Reputation appears to rise with trading volume, reducing social meaning.
+- IGB passive interest further rewards low-risk hoarding.
+
+## Codex-Only Findings
+
+These were found during the Codex play session and are not called out in Claude’s report.
+
+### High
+
+- Fresh-account profile wealth bug.
+  - Fresh pilot dashboard and ship report showed `1,000` credits, but public profile showed `Liquid Wealth 0`.
+  - This reproduced on a brand-new account before any meaningful actions.
+  - Priority: `P1`
+
+- Notifications page can claim `0 unread` while still listing older activity/message items.
+  - The feed and the summary counters drift apart.
+  - Priority: `P1`
+
+### Medium
+
+- Planet capture log text leaks/uses internal-looking data.
+  - Notification text after capture said: `You captured a planet belonging to 2...`
+  - This reads like an internal ID rather than a player-facing explanation.
+  - Priority: `P2`
+
+- Self-destruct confirmation is effectively hidden behind two GET steps.
+  - `self_destruct.php` -> `?sure=1` -> `?sure=2`
+  - The first “Yes” does not perform the action, which makes the flow feel broken unless the player notices the second link.
+  - Priority: `P2`
+
+- Death/recovery flow is technically functional but awkward.
+  - After destruction, relogin does not restore play directly; it routes the player into a “continue in a new life” handoff.
+  - It works, but the sequence is clumsy and not clearly explained.
+  - Priority: `P3`
+
+### Additional Codex-Only Observations
+
+- `contact.php` and `message.php` return `404`, while the actual player-facing routes are `contacts.php` and `readmail.php` / `mailto2.php`.
+  - This may or may not matter to players directly, but it reflects naming inconsistency in the interface surface.
+  - Priority: `P3`
+
+- Team creation invalid-input feedback is very generic.
+  - Not broken, but weak UX.
+  - Priority: `P3`
+
+## Differences in Emphasis
+
+Claude focused more on:
+- Form validation and request-handling edge cases
+- JS/no-JS fallbacks
+- Commodity route profitability and progression math
+- Team, zone, IGB, and leaderboard behavior at higher playtime/turn usage
+
+Codex focused more on:
+- Live first-session usability
+- Normal player path through messages, contacts, notifications, logout, planet capture, and death/recovery
+- Data-trust issues visible during ordinary play
+- Which pages feel misleading or fragile from a fresh account
+
+## Priority Fix List
+
+### P0: Fix Immediately
+
+1. Enforce server-side CSRF validation on all `port2.php` commodity trade actions.
+2. Restrict `settings.php` from public/player access and remove filesystem-path leakage from any player-facing response.
+3. Fix the `teams.php` ambiguous-column query and stop raw SQL errors from reaching players.
+
+### P1: Next Sprint
+
+1. Fix score/data consistency across dashboard, profile, rankings, notifications, and captain’s log.
+2. Fix the search form so the visible submit path works.
+3. Clarify trading language: explicitly say whether the port buys from the player or sells to the player.
+4. Add first-session onboarding:
+   - explain turns
+   - explain safe space / Federation space
+   - walk the player through first scan, move, trade, and upgrade
+5. Rebalance early progression:
+   - reduce free-planet snowballing
+   - address dominant fixed-price safe routes
+   - review reputation/score incentives
+6. Fix negative trade quantity handling and reject invalid quantities explicitly.
+7. Fix special-port error handling for stale CSRF and malformed submissions.
+
+### P2: Important Quality / Trust Fixes
+
+1. Make notifications unread counters match actual unread items.
+2. Expand captain’s log to include meaningful gameplay events.
+3. Fix leaderboard logic such as `Most Notorious`.
+4. Fix profile wealth/last-login inconsistencies.
+5. Improve error messages:
+   - scan adjacency failures
+   - move failures
+   - team creation failures
+   - planet/sector ownership messaging
+6. Show turn cost before expensive/consuming actions like full scan.
+7. Show upgrade/trade costs server-side, not JS-only.
+
+### P3: Cleanup / Polish
+
+1. Clean up typos and outdated copy.
+2. Simplify and regroup dashboard navigation.
+3. Improve self-destruct and recovery messaging.
+4. Improve discoverability for IGB, trade controls, presets, and planet management.
+5. Decide whether blank/legacy pages like `info_publiclist.php` and inert pages like `zoneedit.php` should be fixed, hidden, or removed.
+
+## Recommended Order of Work
+
+1. Security and exposure
+   - CSRF on trading
+   - settings/admin info exposure
+   - SQL error leakage
+2. Data trust
+   - score/profile/ranking mismatches
+   - notifications/log consistency
+3. New-player comprehension
+   - onboarding sequence
+   - port wording
+   - turn-cost explanations
+   - working search form
+4. Economy and balance
+   - fixed-price dominant loops
+   - free planet capture value
+   - ranking/reputation incentives
+5. Long-tail UX cleanup
+   - typos
+   - navigation hierarchy
+   - hidden/awkward flows
+
+## Bottom Line
+
+Claude found the sharper technical breakpoints and balance math.
+
+Codex found additional player-trust and ordinary-play consistency issues, especially around profile wealth, notifications, and death/recovery.
+
+The strongest combined conclusion is:
+- the game is playable,
+- the core loop works,
+- but players cannot safely trust the UI or learn the game cleanly without external help,
+- and there are multiple urgent fixes before the live player experience is reliable.

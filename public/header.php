@@ -100,6 +100,7 @@ if (!defined('BNT_HEADER_RENDERED'))
 }
 </style>
 <?php bnt_render_addon_hook('page_head', array('page' => basename($_SERVER['PHP_SELF'] ?? ''))); ?>
+<script async defer src="https://buttons.github.io/buttons.js"></script>
 </head>
 <body class="<?php echo $body_class; ?>">
 <?php bnt_render_motd(); ?>

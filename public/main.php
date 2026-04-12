@@ -1303,7 +1303,7 @@ echo "    <a class='ck-cmd' href='ranking.php'>" . $l->get('l_rankings') . "</a>
 echo "    <a class='ck-cmd' href='teams.php'>" . $l->get('l_teams') . "</a>\n";
 echo "    <a class='ck-cmd' href='navcomp.php'>" . $l->get('l_navcomp') . "</a>\n";
 if ($ksm_allowed == true) {
-    echo "    <a class='ck-cmd' href='galaxy.php'>" . $l->get('l_map') . "</a>\n";
+    echo "    <a class='ck-cmd' href='map.php'>" . $l->get('l_map') . "</a>\n";
 }
 echo "  </nav>\n";
 echo "</div>\n";

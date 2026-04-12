@@ -381,6 +381,7 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
     echo "<div class='bnt-port-intro'>{$port_intro}</div>\n";
 
     echo "<form action=port2.php method=post>";
+    echo bnt_csrf_input();
 
     if ($modal == true)
     {
@@ -790,17 +791,20 @@ elseif ($sectorinfo['port_type'] == "special")
     echo "var i = form.elements.length;\n";
     echo "while (i > 0)\n";
     echo " {\n";
-    echo " if ((form.elements[i-1].value != 'Buy') && (form.elements[i-1].value != 'Full'))\n";
+    echo " if (form.elements[i-1].type !== 'hidden')\n";
     echo "  {\n";
-    echo "  var tmpval = form.elements[i-1].value.replace(/\D+/g, \"\");\n";
-    echo "  if (tmpval != form.elements[i-1].value)\n";
+    echo "  if ((form.elements[i-1].value != 'Buy') && (form.elements[i-1].value != 'Full'))\n";
     echo "   {\n";
-    echo "   form.elements[i-1].value = form.elements[i-1].value.replace(/\D+/g, \"\");\n";
+    echo "   var tmpval = form.elements[i-1].value.replace(/\D+/g, \"\");\n";
+    echo "   if (tmpval != form.elements[i-1].value)\n";
+    echo "    {\n";
+    echo "    form.elements[i-1].value = form.elements[i-1].value.replace(/\D+/g, \"\");\n";
+    echo "    }\n";
     echo "   }\n";
-    echo "  }\n";
-    echo " if (form.elements[i-1].value == '')\n";
-    echo "  {\n";
-    echo "  form.elements[i-1].value ='0';\n";
+    echo "  if (form.elements[i-1].value == '')\n";
+    echo "   {\n";
+    echo "   form.elements[i-1].value ='0';\n";
+    echo "   }\n";
     echo "  }\n";
     echo " i--;\n";
     echo "}\n";
@@ -985,6 +989,7 @@ elseif ($sectorinfo['port_type'] == "special")
     echo "\n";
     echo "<a href=\"bounty.php\">$l_by_placebounty</a><br>\n";
     echo " <form action=port2.php method=post>\n";
+    echo bnt_csrf_input() . "\n";
     echo "  <table>\n";
     echo "   <tr>\n";
     echo "    <th><strong>$l_device</strong></th>\n";
