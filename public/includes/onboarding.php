@@ -115,20 +115,22 @@ function bnt_onboarding_should_track_ship(int $shipId): bool
 {
     global $db;
 
+    $shipResult = $db->Execute(
+        "SELECT turns_used, ship_destroyed FROM {$db->prefix}ships WHERE ship_id=? LIMIT 1",
+        array($shipId)
+    );
+    if (!$shipResult || $shipResult->EOF) {
+        return false;
+    }
+    if ((string) $shipResult->fields['ship_destroyed'] === 'Y') {
+        return false; // Dead ships don't earn onboarding credit
+    }
+
     if (bnt_onboarding_has_any_progress($shipId)) {
         return true;
     }
 
-    $result = $db->Execute(
-        "SELECT turns_used FROM {$db->prefix}ships WHERE ship_id=? LIMIT 1",
-        array($shipId)
-    );
-
-    if (!$result || $result->EOF) {
-        return false;
-    }
-
-    return ((int) $result->fields['turns_used'] <= 75);
+    return ((int) $shipResult->fields['turns_used'] <= 75);
 }
 
 function bnt_onboarding_reward_ship(int $shipId, int $credits, string $title, string $description): void

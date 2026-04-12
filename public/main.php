@@ -50,6 +50,10 @@ $onboardingProgress = bnt_onboarding_should_track_ship((int) $playerinfo['ship_i
     : null;
 $onboardingNextMission = ($onboardingProgress !== null) ? bnt_onboarding_next_mission($onboardingProgress) : null;
 
+bnt_missions_activate_eligible((int) $playerinfo['ship_id']);
+bnt_missions_sync_player_state((int) $playerinfo['ship_id']);
+$missionsClaimable = bnt_missions_claimable_count((int) $playerinfo['ship_id']);
+
 if ($playerinfo['cleared_defences'] > ' ')
 {
     echo $l->get('l_incompletemove') . " <br>";
@@ -167,6 +171,15 @@ if ($zoneinfo['zone_id'] < 5) {
     $zonevar = "l_zname_" . $zoneinfo['zone_id'];
     $zoneinfo['zone_name'] = $$zonevar;
 }
+
+// Zone tooltip text for the HUD
+$zoneTooltipMap = array(
+    1 => 'Federation Core — fully protected space. Attacking other ships here is illegal and draws immediate retaliation.',
+    2 => 'Federation Space — monitored territory. Some protections apply, but be cautious beyond the core sectors.',
+    3 => 'Frontier Space — unregulated territory. No Federation protection. PvP and piracy are common here.',
+    4 => 'War Zone — active combat area. Trading is forbidden and all ships are considered hostile.',
+);
+$zoneTooltip = $zoneTooltipMap[$zoneinfo['zone_id']] ?? 'Click for zone information and trading rules for this region.';
 
 // Format stats
 $ply_turns     = NUMBER($playerinfo['turns']);
@@ -609,6 +622,13 @@ if ($playerinfo['sector'] != 0) {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+.ck-onboard__cta--disabled {
+  background: rgba(255,255,255,0.06);
+  color: rgba(219,239,255,0.38);
+  border-color: rgba(255,255,255,0.1);
+  cursor: default;
+  pointer-events: none;
+}
 .ck-onboard__list-grid {
   display: grid;
   gap: 8px;
@@ -625,6 +645,37 @@ if ($playerinfo['sector'] != 0) {
 .ck-onboard__mission--done {
   border-color: rgba(0,255,136,0.2);
   background: rgba(0,255,136,0.05);
+}
+.ck-onboard__nextsteps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.ck-onboard__nextstep {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgba(3, 14, 24, 0.7);
+  border: 1px solid rgba(0,255,136,0.12);
+  text-decoration: none;
+  transition: border-color 0.18s, background 0.18s;
+}
+.ck-onboard__nextstep:hover {
+  border-color: rgba(0,255,136,0.28);
+  background: rgba(0,255,136,0.04);
+}
+.ck-onboard__nextstep-title {
+  font-family: var(--font-hud);
+  font-size: 11px;
+  color: #88ffbd;
+  letter-spacing: 0.06em;
+}
+.ck-onboard__nextstep-desc {
+  font-size: 11px;
+  color: rgba(200,230,245,0.75);
+  line-height: 1.45;
 }
 .ck-onboard__mission-name {
   display: block;
@@ -650,6 +701,79 @@ if ($playerinfo['sector'] != 0) {
   .ck-onboard__status { text-align: left; }
   .ck-onboard__grid { grid-template-columns: 1fr; }
 }
+
+/* ── Mission Bar ─────────────────────────────────────────── */
+.ck-missions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, rgba(7,12,28,0.97), rgba(3,8,18,0.97));
+  border: 1px solid rgba(124,58,237,0.22);
+  box-shadow: 0 0 18px rgba(124,58,237,0.07);
+}
+.ck-missions__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ck-missions__icon {
+  font-size: 18px;
+  color: var(--violet);
+  flex-shrink: 0;
+}
+.ck-missions__label {
+  font-family: var(--font-hud);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--violet);
+  margin-bottom: 2px;
+}
+.ck-missions__status {
+  font-size: 12px;
+  color: rgba(219,239,255,0.85);
+  line-height: 1.3;
+}
+.ck-missions__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #08111a;
+  font-family: var(--font-hud);
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 999px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.ck-missions__link {
+  font-family: var(--font-hud);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--violet);
+  border: 1px solid var(--violet-dim);
+  padding: 7px 14px;
+  background: var(--violet-dim);
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ck-missions__link:hover { color: #fff; border-color: var(--violet-glow); }
+.ck-missions__link--claim {
+  color: #08111a;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  border-color: rgba(245,158,11,0.55);
+}
+.ck-missions__link--claim:hover { opacity: 0.85; color: #08111a; }
 
 /* ── 3-Column Grid ───────────────────────────────────────── */
 .ck-grid {
@@ -857,10 +981,10 @@ echo "    <a class='ck-hud-ship new_link' href='report.php'>" . htmlspecialchars
 echo "  </div>\n";
 
 echo "  <div class='ck-hud-stats'>\n";
-echo "    <div class='ck-stat'><span class='ck-stat-lbl'>" . $l->get('l_turns_have') . "</span><span class='ck-stat-val'>{$ply_turns}</span></div>\n";
-echo "    <div class='ck-stat'><span class='ck-stat-lbl'>" . $l->get('l_turns_used') . "</span><span class='ck-stat-val'>{$ply_turnsused}</span></div>\n";
-echo "    <div class='ck-stat'><span class='ck-stat-lbl'>" . $l->get('l_score') . "</span><span class='ck-stat-val'>{$ply_score}</span></div>\n";
-echo "    <div class='ck-stat'><span class='ck-stat-lbl'>" . $l->get('l_credits') . "</span><span class='ck-stat-val'>{$ply_credits}</span></div>\n";
+echo "    <div class='ck-stat' data-tooltip='Each action costs turns. Warping, scanning, and trading all spend turns. They regenerate over time — check the settings page for your game&#x27;s recharge rate.'><span class='ck-stat-lbl'>" . $l->get('l_turns_have') . "</span><span class='ck-stat-val'>{$ply_turns}</span></div>\n";
+echo "    <div class='ck-stat' data-tooltip='Total turns spent since you began. A rough measure of your experience and activity in this game.'><span class='ck-stat-lbl'>" . $l->get('l_turns_used') . "</span><span class='ck-stat-val'>{$ply_turnsused}</span></div>\n";
+echo "    <div class='ck-stat' data-tooltip='Your ranking score, calculated from credits, planets, assets, and trade rating. See Rankings to compare yourself against other pilots.'><span class='ck-stat-lbl'>" . $l->get('l_score') . "</span><span class='ck-stat-val'>{$ply_score}</span></div>\n";
+echo "    <div class='ck-stat' data-tooltip='Liquid credits in your account. Spent at trading ports to buy cargo, upgrades, and ship devices.'><span class='ck-stat-lbl'>" . $l->get('l_credits') . "</span><span class='ck-stat-val'>{$ply_credits}</span></div>\n";
 echo "  </div>\n";
 
 echo "  <div class='ck-hud-loc'>\n";
@@ -871,7 +995,7 @@ echo "    </div>\n";
 if ($sectorinfo['beacon']) {
     echo "    <span class='ck-beacon'>" . htmlspecialchars($sectorinfo['beacon']) . "</span>\n";
 }
-echo "    <a class='ck-zone-link new_link' href='zoneinfo.php?zone={$zoneinfo['zone_id']}' data-modal-fetch='1' data-modal-title='" . htmlspecialchars($zoneinfo['zone_name']) . "'>" . htmlspecialchars($zoneinfo['zone_name']) . "</a>\n";
+echo "    <a class='ck-zone-link new_link' href='zoneinfo.php?zone={$zoneinfo['zone_id']}' data-modal-fetch='1' data-modal-title='" . htmlspecialchars($zoneinfo['zone_name']) . "' data-tooltip='" . htmlspecialchars($zoneTooltip, ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars($zoneinfo['zone_name']) . "</a>\n";
 echo "  </div>\n";
 echo "  <div class='ck-hud-cargo'>\n";
 $cargo_items = [
@@ -923,12 +1047,21 @@ if ($onboardingProgress !== null) {
         echo "      <h3 class='ck-onboard__mission-title'>" . htmlspecialchars((string) $onboardingNextMission['title'], ENT_QUOTES, 'UTF-8') . "</h3>\n";
         echo "      <p class='ck-onboard__mission-copy'>" . htmlspecialchars((string) $onboardingNextMission['description'], ENT_QUOTES, 'UTF-8') . "</p>\n";
         echo "      <p class='ck-onboard__reward'>Reward +" . NUMBER((int) $onboardingNextMission['reward_credits']) . " credits</p>\n";
-        echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
+        if ((int) $playerinfo['turns'] < 1) {
+            echo "      <span class='ck-onboard__cta ck-onboard__cta--disabled'>Turns regenerating &mdash; check back soon</span>\n";
+        } else {
+            echo "      <a class='ck-onboard__cta' href='" . htmlspecialchars((string) $onboardingNextMission['action_url'], ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars((string) $onboardingNextMission['action_label'], ENT_QUOTES, 'UTF-8') . "</a>\n";
+        }
     } else {
-        echo "      <h3 class='ck-onboard__mission-title'>Campaign completed</h3>\n";
-        echo "      <p class='ck-onboard__mission-copy'>Your starter flight reward chain is fully complete. Use Rankings, Teams, Planets, and Trade Routes from the command panels to push into the wider game.</p>\n";
-        echo "      <p class='ck-onboard__reward'>Completion bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits</p>\n";
-        echo "      <a class='ck-onboard__cta' href='ranking.php'>View Rankings</a>\n";
+        echo "      <h3 class='ck-onboard__mission-title'>What&#8217;s next?</h3>\n";
+        echo "      <p class='ck-onboard__mission-copy'>You&#8217;ve mastered the basics. Here are four paths to grow your standing in the galaxy:</p>\n";
+        echo "      <div class='ck-onboard__nextsteps'>\n";
+        echo "        <a class='ck-onboard__nextstep' href='traderoute.php'><span class='ck-onboard__nextstep-title'>Trade Routes</span><span class='ck-onboard__nextstep-desc'>Automate profitable cargo runs between ports to earn credits while you sleep.</span></a>\n";
+        echo "        <a class='ck-onboard__nextstep' href='planet_report.php'><span class='ck-onboard__nextstep-title'>Planets</span><span class='ck-onboard__nextstep-desc'>Colonize uninhabited worlds to generate passive income and build a powerbase.</span></a>\n";
+        echo "        <a class='ck-onboard__nextstep' href='teams.php'><span class='ck-onboard__nextstep-title'>Teams</span><span class='ck-onboard__nextstep-desc'>Join or form a team to pool resources, share sectors, and coordinate attacks.</span></a>\n";
+        echo "        <a class='ck-onboard__nextstep' href='missions.php'><span class='ck-onboard__nextstep-title'>Missions</span><span class='ck-onboard__nextstep-desc'>Take on repeatable missions to earn extra credits as you explore the galaxy.</span></a>\n";
+        echo "      </div>\n";
+        echo "      <p class='ck-onboard__reward'>Completion bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits claimed</p>\n";
     }
     echo "    </div>\n";
     echo "    <div class='ck-onboard__list'>\n";
@@ -948,6 +1081,40 @@ if ($onboardingProgress !== null) {
     echo "    </div>\n";
     echo "  </div>\n";
     echo "</section>\n";
+}
+
+// ── MISSIONS BAR ─────────────────────────────────────────────────────
+if (bnt_missions_should_track_ship((int) $playerinfo['ship_id'])) {
+    $missionData = bnt_missions_get_all((int) $playerinfo['ship_id']);
+    $activeCount = 0;
+    foreach ($missionData as $m) {
+        if ($m['status'] === 'active') {
+            $activeCount++;
+        }
+    }
+
+    echo "<div class='ck-missions'>\n";
+    echo "  <div class='ck-missions__left'>\n";
+    echo "    <span class='ck-missions__icon'>&#9670;</span>\n";
+    echo "    <div>\n";
+    echo "      <div class='ck-missions__label'>Missions</div>\n";
+    if ($missionsClaimable > 0) {
+        $noun = $missionsClaimable === 1 ? 'mission' : 'missions';
+        echo "      <div class='ck-missions__status'>{$activeCount} active &mdash; <strong style='color:#fde68a'>{$missionsClaimable} {$noun} ready to claim</strong><span class='ck-missions__badge'>{$missionsClaimable}</span></div>\n";
+    } elseif ($activeCount > 0) {
+        $noun = $activeCount === 1 ? 'mission' : 'missions';
+        echo "      <div class='ck-missions__status'>{$activeCount} active {$noun} in progress</div>\n";
+    } else {
+        echo "      <div class='ck-missions__status'>All missions complete</div>\n";
+    }
+    echo "    </div>\n";
+    echo "  </div>\n";
+    if ($missionsClaimable > 0) {
+        echo "  <a class='ck-missions__link ck-missions__link--claim' href='missions.php'>Claim Rewards</a>\n";
+    } else {
+        echo "  <a class='ck-missions__link' href='missions.php'>View Missions</a>\n";
+    }
+    echo "</div>\n";
 }
 
 // ── COCKPIT GRID ─────────────────────────────────────────────────────
@@ -978,6 +1145,7 @@ echo "  <div class='ck-sec'>PERSONAL</div>\n";
 echo "  <nav class='ck-nav'>\n";
 echo "    <a class='ck-cmd' href='profile.php?ship_id=" . (int) $playerinfo['ship_id'] . "'>Profile</a>\n";
 echo "    <a class='ck-cmd' href='options.php'>Edit Profile</a>\n";
+echo "    <a class='ck-cmd' href='missions.php'>Missions" . ($missionsClaimable > 0 ? " ({$missionsClaimable})" : "") . "</a>\n";
 echo "    <a class='ck-cmd' href='notifications.php'>Notifications" . ($notification_total > 0 ? " ({$notification_total})" : "") . "</a>\n";
 echo "    <a class='ck-cmd' href='contacts.php'>Contacts</a>\n";
 echo "    <a class='ck-cmd' href='readmail.php'>" . $l->get('l_read_msg') . "</a>\n";

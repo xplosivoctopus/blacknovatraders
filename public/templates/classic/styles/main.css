@@ -89,6 +89,54 @@
   to   { background-color: rgba(0, 60, 100, 0.55); }
 }
 
+/* ── Tooltips ──────────────────────────────────────────────────── */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 170px;
+  max-width: 260px;
+  padding: 8px 11px;
+  background: rgba(1, 10, 24, 0.97);
+  border: 1px solid var(--border-mid);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.55), 0 0 12px rgba(0,238,255,0.06);
+  color: var(--text-prime);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+  z-index: 200;
+}
+[data-tooltip]::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--border-mid);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+  z-index: 201;
+}
+[data-tooltip]:hover::after,
+[data-tooltip]:hover::before {
+  opacity: 1;
+}
+
 /* ── Scrollbar ─────────────────────────────────────────────────── */
 html {
   scrollbar-width: thin;
@@ -1034,3 +1082,59 @@ input.button {
   text-transform: uppercase;
   cursor: pointer;
 }
+
+
+/* ── Port Intro Banner ─────────────────────────────────────────── */
+.bnt-port-intro {
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  background: rgba(0,238,255,0.04);
+  border-left: 3px solid var(--cyan-mid);
+  font-size: 12px;
+  color: rgba(200,230,245,0.85);
+  line-height: 1.5;
+}
+
+/* ── Zone Security Badge (lrscan) ──────────────────────────────── */
+.lrs-zone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  margin-bottom: 10px;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 3px;
+}
+.lrs-zone-badge--fed {
+  color: #88ffbd;
+  background: rgba(0,255,136,0.06);
+  border: 1px solid rgba(0,255,136,0.2);
+}
+.lrs-zone-badge--border {
+  color: #fde68a;
+  background: rgba(245,158,11,0.06);
+  border: 1px solid rgba(245,158,11,0.2);
+}
+.lrs-zone-badge--frontier {
+  color: #fdba74;
+  background: rgba(249,115,22,0.06);
+  border: 1px solid rgba(249,115,22,0.2);
+}
+.lrs-zone-badge--war {
+  color: #fca5a5;
+  background: rgba(255,51,85,0.06);
+  border: 1px solid rgba(255,51,85,0.2);
+}
+.lrs-zone-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.lrs-zone-badge--fed      .lrs-zone-badge__dot { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+.lrs-zone-badge--border   .lrs-zone-badge__dot { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+.lrs-zone-badge--frontier .lrs-zone-badge__dot { background: #f97316; box-shadow: 0 0 6px #f97316; }
+.lrs-zone-badge--war      .lrs-zone-badge__dot { background: #ff3355; box-shadow: 0 0 6px #ff3355; }

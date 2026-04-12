@@ -21,6 +21,15 @@ This is not just an archival snapshot. The game has been actively updated to:
 - improve the in-game interface and overall usability
 - repair legacy ranking math and leaderboard consistency issues
 
+## New Player Guidance
+
+The game now includes a structured early-player guidance layer instead of relying only on the old static guide:
+
+- A first-session `Starter Flight` panel on the cockpit dashboard walks new pilots through scanning, leaving Sol, docking, trading, returning, and buying a first upgrade.
+- Starter steps are tracked per ship and award one-time credit payouts, plus a completion bonus when the full chain is finished.
+- A follow-on `Mission Log` at `public/missions.php` unlocks after early play and adds repeatable-style progression goals such as exploration, trading, and upgrades with claimable credit rewards.
+- Contextual UI guidance has been added to reduce early confusion, including cockpit stat tooltips, zone safety hints, scan zone badges, and clearer port trading copy.
+
 ## Repository Notes
 
 - Local database credentials are intentionally not tracked.

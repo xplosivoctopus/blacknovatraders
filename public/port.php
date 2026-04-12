@@ -199,6 +199,7 @@ elseif ($zoneinfo['allow_trade'] == 'L')
 if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
 {
     bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], (string) $sectorinfo['port_type']);
+    bnt_missions_note_port_visit((int) $playerinfo['ship_id'], (int) $sectorinfo['sector_id']);
     $title = $l_title_trade;
     if ($modal == false)
     {
@@ -355,6 +356,23 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
     $free_holds = NUM_HOLDS($playerinfo['hull']) - $playerinfo['ship_ore'] - $playerinfo['ship_organics'] - $playerinfo['ship_goods'] - $playerinfo['ship_colonists'];
     $free_power = NUM_ENERGY($playerinfo['power']) - $playerinfo['ship_energy'];
 
+    $buying_list  = array();
+    $selling_list = array();
+    foreach ($trade_rows as $tr) {
+        if ($tr['mode'] === $l_buying)  { $buying_list[]  = $tr['label']; }
+        if ($tr['mode'] === $l_selling) { $selling_list[] = $tr['label']; }
+    }
+    $port_intro_parts = array();
+    if (!empty($buying_list)) {
+        $port_intro_parts[] = 'buys ' . implode(' &amp; ', $buying_list);
+    }
+    if (!empty($selling_list)) {
+        $port_intro_parts[] = 'sells ' . implode(' &amp; ', $selling_list);
+    }
+    $port_intro = 'This port ' . implode(' and ', $port_intro_parts) . '. Enter a quantity in the Qty column and hit Trade.';
+
+    echo "<div class='bnt-port-intro'>{$port_intro}</div>\n";
+
     echo "<form action=port2.php method=post>";
 
     if ($modal == true)
@@ -389,11 +407,11 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
             echo "  <table class='scan-modal-trade-table'>\n";
             if ($section['input_prefix'] == 'buy_')
             {
-                echo "    <tr><th>$l_commodity</th><th>Port Stock</th><th>$l_price</th><th>$l_qty</th></tr>\n";
+                echo "    <tr><th>$l_commodity</th><th title='How many units this port currently has available to sell you'>Port Stock</th><th title='Credits per unit'>$l_price</th><th title='Enter the amount you want to buy, then hit Trade'>$l_qty</th></tr>\n";
             }
             else
             {
-                echo "    <tr><th>$l_commodity</th><th>In Cargo</th><th>$l_price</th><th>$l_qty</th></tr>\n";
+                echo "    <tr><th>$l_commodity</th><th title='How many units are currently sitting in your cargo hold'>In Cargo</th><th title='Credits per unit the port will pay you'>$l_price</th><th title='Enter the amount you want to sell, then hit Trade'>$l_qty</th></tr>\n";
             }
 
             foreach ($trade_rows as $row)
@@ -510,6 +528,7 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
 elseif ($sectorinfo['port_type'] == "special")
 {
     bnt_onboarding_note_port_visit((int) $playerinfo['ship_id'], 'special');
+    bnt_missions_note_port_visit((int) $playerinfo['ship_id'], (int) $sectorinfo['sector_id']);
     $title = $l_special_port;
     if ($modal == false)
     {

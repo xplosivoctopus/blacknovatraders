@@ -113,6 +113,7 @@ if ($sector == "*")
     $resx = $db->Execute("UPDATE {$db->prefix}ships SET turns=turns-?, turns_used=turns_used+? WHERE ship_id=?;", array($fullscan_cost, $fullscan_cost, $playerinfo['ship_id']));
     db_op_result ($db, $resx, __LINE__, __FILE__, $db_logging);
     bnt_onboarding_note_scan((int) $playerinfo['ship_id'], (int) $playerinfo['sector']);
+    bnt_missions_note_scan((int) $playerinfo['ship_id'], (int) $playerinfo['sector']);
 
     // User requested a full long range scan
     $l_lrs_reach=str_replace("[sector]", $playerinfo['sector'], $l_lrs_reach);
@@ -269,6 +270,7 @@ else
     }
 
     bnt_onboarding_note_scan((int) $playerinfo['ship_id'], (int) $sector);
+    bnt_missions_note_scan((int) $playerinfo['ship_id'], (int) $sector);
 
     echo "<table border=0 cellspacing=0 cellpadding=0 width=\"100%\">";
     echo "<tr bgcolor=\"$color_header\"><td><strong>$l_sector $sector";
@@ -278,6 +280,23 @@ else
     }
     echo "</strong></tr>";
     echo "</table><br>";
+
+    // Zone security indicator
+    $scan_zone_res = $db->Execute("SELECT zone_id FROM {$db->prefix}universe WHERE sector_id=? LIMIT 1", array($sector));
+    if ($scan_zone_res && !$scan_zone_res->EOF) {
+        $scan_zone_id = (int) $scan_zone_res->fields['zone_id'];
+        $zonevar = "l_zname_" . $scan_zone_id;
+        $scan_zone_name = isset($$zonevar) ? $$zonevar : '';
+        $zoneBadgeMap = array(
+            1 => array('class' => 'lrs-zone-badge--fed',      'label' => 'Federation Core'),
+            2 => array('class' => 'lrs-zone-badge--border',   'label' => 'Federation Space'),
+            3 => array('class' => 'lrs-zone-badge--frontier', 'label' => 'Frontier'),
+            4 => array('class' => 'lrs-zone-badge--war',      'label' => 'War Zone'),
+        );
+        $badge = $zoneBadgeMap[$scan_zone_id] ?? array('class' => 'lrs-zone-badge--frontier', 'label' => 'Unknown');
+        $badgeLabel = $scan_zone_name !== '' ? htmlspecialchars($scan_zone_name, ENT_QUOTES, 'UTF-8') : $badge['label'];
+        echo "<div class='lrs-zone-badge " . $badge['class'] . "'><span class='lrs-zone-badge__dot'></span>" . $badgeLabel . "</div>";
+    }
 
     echo "<table border=0 cellspacing=0 cellpadding=0 width=\"100%\">";
     echo "<tr bgcolor=\"$color_line2\"><td><strong>$l_links</strong></td></tr>";

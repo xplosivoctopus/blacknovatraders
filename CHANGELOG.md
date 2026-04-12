@@ -78,7 +78,9 @@ This changelog is organized by project state and change area rather than by date
 ### UI and cockpit overhaul
 
 - Reworked the main player dashboard in `public/main.php` into a more modern cockpit-style interface while preserving the core gameplay loop.
-- Added a first-session onboarding panel with starter missions and direct next-step links on `public/main.php`, backed by tracked mission progress and one-time credit rewards.
+- Added a first-session onboarding panel with a tracked `Starter Flight` mission chain and one-time credit rewards on `public/main.php`.
+- Added a follow-on mission framework in `public/includes/missions.php` plus a dedicated mission log in `public/missions.php`, including claimable credit rewards, prerequisite-gated progression, and dashboard surfacing for active and claimable missions.
+- Added contextual onboarding polish across core early-game pages, including cockpit stat tooltips, zone safety explanations, scan zone badges, stronger post-onboarding next-step guidance, and clearer trading copy on port pages.
 - Updated shared presentation/layout files:
   - `public/header.php`
   - `public/footer.php`
