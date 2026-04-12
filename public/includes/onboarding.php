@@ -231,36 +231,34 @@ function bnt_onboarding_customize_mission(int $shipId, string $missionKey, array
         return $mission;
     }
 
-    $preferredTarget = ($missionKey === 'return_sol') ? 0 : 1;
+    if ($missionKey === 'return_sol') {
+        $mission['description'] = 'Travel straight back to Sol in sector 0 so you can access the Sol supply depot for your first upgrade.';
+        $mission['action_url'] = 'rsmove.php?engage=2&destination=0';
+        $mission['action_label'] = 'Travel Directly To Sol';
+        $mission['action_modal'] = false;
+        $mission['action_modal_title'] = null;
+        $mission['action_refresh_on_close'] = false;
+        return $mission;
+    }
+
+    $preferredTarget = 1;
     $linkResult = $db->Execute(
         "SELECT link_dest FROM {$db->prefix}links WHERE link_start=? ORDER BY CASE WHEN link_dest=? THEN 0 ELSE 1 END, link_dest ASC LIMIT 1",
         array($currentSector, $preferredTarget)
     );
     if (!$linkResult || $linkResult->EOF) {
-        if ($missionKey === 'return_sol') {
-            $mission['description'] = 'Warp to sector 0 from a directly linked neighboring sector so you can access the Sol supply depot.';
-            $mission['action_label'] = 'Warp To A Linked Sector';
-            $mission['action_modal_title'] = 'Warp';
-            $mission['action_url'] = 'move.php';
-        } else {
-            $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
-            $mission['action_label'] = 'Warp To A Linked Sector';
-            $mission['action_modal_title'] = 'Warp';
-            $mission['action_url'] = 'move.php';
-        }
+        $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
+        $mission['action_label'] = 'Warp To A Linked Sector';
+        $mission['action_modal_title'] = 'Warp';
+        $mission['action_url'] = 'move.php';
         $mission['action_modal'] = true;
         $mission['action_refresh_on_close'] = true;
         return $mission;
     }
 
     $targetSector = (int) $linkResult->fields['link_dest'];
-    if ($missionKey === 'return_sol') {
-        $mission['description'] = 'Warp to sector 0 from a directly linked neighboring sector so you can access the Sol supply depot.';
-        $mission['action_label'] = 'Return To Sector ' . $targetSector;
-    } else {
-        $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
-        $mission['action_label'] = 'Warp To Sector ' . $targetSector;
-    }
+    $mission['description'] = 'Warp to a directly linked neighboring sector to begin your first trade run.';
+    $mission['action_label'] = 'Warp To Sector ' . $targetSector;
     $mission['action_url'] = 'move.php?sector=' . $targetSector;
     $mission['action_modal'] = true;
     $mission['action_modal_title'] = 'Warp To Sector ' . $targetSector;
