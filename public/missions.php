@@ -24,12 +24,13 @@ if ($claimMissionKey !== null) {
     bnt_require_csrf();
     $definitions = bnt_missions_definitions();
     if (isset($definitions[$claimMissionKey])) {
-        if (bnt_missions_claim($shipId, $claimMissionKey)) {
+        $claimCredits = bnt_missions_claim($shipId, $claimMissionKey);
+        if ($claimCredits !== false) {
             $def = $definitions[$claimMissionKey];
             $claimMessage = array(
                 'type'    => 'success',
                 'title'   => $def['title'],
-                'credits' => (int) $def['reward_credits'],
+                'credits' => (int) $claimCredits,
             );
         }
     }
@@ -304,6 +305,7 @@ include "header.php";
     <div class="ml-section-label">Ready to Claim</div>
     <?php foreach ($claimable as $mission): ?>
       <?php $pct = min(100, (int) round(($mission['progress'] / max(1, $mission['objective'])) * 100)); ?>
+      <?php $displayCredits = bnt_research_mission_reward_credits($shipId, (int) $mission['reward_credits']); ?>
       <div class="ml-card ml-card--claimable">
         <div>
           <div class="ml-card-title"><?php echo htmlspecialchars($mission['title'], ENT_QUOTES, 'UTF-8'); ?></div>
@@ -313,7 +315,7 @@ include "header.php";
               <span class="ml-progress-bar"><span class="ml-progress-fill" style="width:<?php echo $pct; ?>%"></span></span>
               <?php echo NUMBER($mission['progress']); ?> / <?php echo NUMBER($mission['objective']); ?>
             </span>
-            <span class="ml-reward">+<?php echo NUMBER($mission['reward_credits']); ?> credits</span>
+            <span class="ml-reward">+<?php echo NUMBER($displayCredits); ?> credits</span>
           </div>
         </div>
         <form method="post" action="missions.php">
@@ -331,6 +333,7 @@ include "header.php";
     <div class="ml-section-label">Active Missions</div>
     <?php foreach ($active as $mission): ?>
       <?php $pct = min(100, (int) round(($mission['progress'] / max(1, $mission['objective'])) * 100)); ?>
+      <?php $displayCredits = bnt_research_mission_reward_credits($shipId, (int) $mission['reward_credits']); ?>
       <div class="ml-card">
         <div>
           <div class="ml-card-title"><?php echo htmlspecialchars($mission['title'], ENT_QUOTES, 'UTF-8'); ?></div>
@@ -340,7 +343,7 @@ include "header.php";
               <span class="ml-progress-bar"><span class="ml-progress-fill" style="width:<?php echo $pct; ?>%"></span></span>
               <?php echo NUMBER($mission['progress']); ?> / <?php echo NUMBER($mission['objective']); ?>
             </span>
-            <span class="ml-reward">+<?php echo NUMBER($mission['reward_credits']); ?> credits</span>
+            <span class="ml-reward">+<?php echo NUMBER($displayCredits); ?> credits</span>
           </div>
         </div>
       </div>
@@ -357,6 +360,7 @@ include "header.php";
     <div class="ml-section-label">Locked</div>
     <?php foreach ($locked as $mission):
         $prereqLabel = '';
+        $displayCredits = bnt_research_mission_reward_credits($shipId, (int) $mission['reward_credits']);
         if ($mission['prereq'] !== null) {
             $defs = bnt_missions_definitions();
             $prereqDef = $defs[$mission['prereq']] ?? null;
@@ -373,7 +377,7 @@ include "header.php";
             <div class="ml-lock-reason"><?php echo htmlspecialchars($prereqLabel, ENT_QUOTES, 'UTF-8'); ?></div>
           <?php endif; ?>
           <div class="ml-card-meta" style="margin-top:6px">
-            <span class="ml-reward" style="color:#374151">+<?php echo NUMBER($mission['reward_credits']); ?> credits</span>
+            <span class="ml-reward" style="color:#374151">+<?php echo NUMBER($displayCredits); ?> credits</span>
           </div>
         </div>
         <span class="ml-tag-locked">Locked</span>
@@ -386,12 +390,13 @@ include "header.php";
   <div class="ml-section">
     <div class="ml-section-label">Completed</div>
     <?php foreach ($history as $mission): ?>
+      <?php $displayCredits = bnt_research_mission_reward_credits($shipId, (int) $mission['reward_credits']); ?>
       <div class="ml-card ml-card--claimed">
         <div>
           <div class="ml-card-title"><?php echo htmlspecialchars($mission['title'], ENT_QUOTES, 'UTF-8'); ?></div>
           <div class="ml-card-desc"><?php echo htmlspecialchars($mission['description'], ENT_QUOTES, 'UTF-8'); ?></div>
           <div class="ml-card-meta">
-            <span class="ml-reward">+<?php echo NUMBER($mission['reward_credits']); ?> credits</span>
+            <span class="ml-reward">+<?php echo NUMBER($displayCredits); ?> credits</span>
           </div>
         </div>
         <span class="ml-tag-claimed">&#10003; Claimed</span>

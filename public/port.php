@@ -251,6 +251,12 @@ if ($sectorinfo['port_type'] != "none" && $sectorinfo['port_type'] != "special")
         $sb_energy = $l_buying;
     }
 
+    $shipId = (int) $playerinfo['ship_id'];
+    $ore_price = bnt_research_adjust_trade_price($shipId, (float) $ore_price, $sb_ore === $l_selling);
+    $organics_price = bnt_research_adjust_trade_price($shipId, (float) $organics_price, $sb_organics === $l_selling);
+    $goods_price = bnt_research_adjust_trade_price($shipId, (float) $goods_price, $sb_goods === $l_selling);
+    $energy_price = bnt_research_adjust_trade_price($shipId, (float) $energy_price, $sb_energy === $l_selling);
+
     // Establish default amounts for each commodity
     if ($sb_ore == $l_buying)
     {
@@ -715,6 +721,38 @@ elseif ($sectorinfo['port_type'] == "special")
     }
 
     $colonist_free = $colonist_max - $playerinfo['ship_colonists'];
+    $upgrade_cost = bnt_research_adjust_special_port_price((int) $playerinfo['ship_id'], (float) $upgrade_cost);
+    $special_port_price_keys = array(
+        'dev_genesis_price',
+        'dev_beacon_price',
+        'dev_emerwarp_price',
+        'dev_warpedit_price',
+        'dev_minedeflector_price',
+        'dev_escapepod_price',
+        'dev_fuelscoop_price',
+        'dev_lssd_price',
+        'fighter_price',
+        'torpedo_price',
+        'armor_price',
+        'colonist_price',
+    );
+    foreach ($special_port_price_keys as $priceKey) {
+        if (isset($$priceKey)) {
+            $$priceKey = bnt_research_adjust_special_port_price((int) $playerinfo['ship_id'], (float) $$priceKey);
+        }
+    }
+    $specialPortTurnCost = bnt_research_special_port_turn_cost((int) $playerinfo['ship_id']);
+    $specialPortDiscountPct = bnt_research_special_port_discount_pct((int) $playerinfo['ship_id']);
+    if ($specialPortDiscountPct > 0 || $specialPortTurnCost === 0) {
+        $researchNotes = array();
+        if ($specialPortDiscountPct > 0) {
+            $researchNotes[] = NUMBER($specialPortDiscountPct) . '% depot discount active';
+        }
+        if ($specialPortTurnCost === 0) {
+            $researchNotes[] = 'Rapid Refit active: purchases cost 0 turns';
+        }
+        echo "<div class='bnt-port-intro'>Research bonus: " . implode(' · ', $researchNotes) . ".</div>\n";
+    }
     TEXT_JAVASCRIPT_BEGIN ();
 
     echo "function MakeMax(name, val)\n";

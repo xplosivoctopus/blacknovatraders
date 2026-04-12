@@ -294,7 +294,7 @@ function bnt_missions_increment(int $shipId, string $missionKey): void
 }
 
 // ── Claim & Reward ────────────────────────────────────────────────────────────
-function bnt_missions_claim(int $shipId, string $missionKey): bool
+function bnt_missions_claim(int $shipId, string $missionKey)
 {
     global $db;
 
@@ -325,7 +325,7 @@ function bnt_missions_claim(int $shipId, string $missionKey): bool
         return false;
     }
 
-    $credits = (int) $def['reward_credits'];
+    $credits = bnt_research_mission_reward_credits($shipId, (int) $def['reward_credits']);
     if ($credits > 0) {
         $db->Execute(
             "UPDATE {$db->prefix}ships SET credits=credits+? WHERE ship_id=?",
@@ -338,7 +338,7 @@ function bnt_missions_claim(int $shipId, string $missionKey): bool
     // Unlock any missions that were waiting on this one
     bnt_missions_activate_eligible($shipId);
 
-    return true;
+    return $credits;
 }
 
 // ── Data Retrieval ────────────────────────────────────────────────────────────

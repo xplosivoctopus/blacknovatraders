@@ -81,6 +81,7 @@ This changelog is organized by project state and change area rather than by date
 - Added a first-session onboarding panel with a tracked `Starter Flight` mission chain and one-time credit rewards on `public/main.php`.
 - Added a follow-on mission framework in `public/includes/missions.php` plus a dedicated mission log in `public/missions.php`, including claimable credit rewards, prerequisite-gated progression, and dashboard surfacing for active and claimable missions.
 - Added contextual onboarding polish across core early-game pages, including cockpit stat tooltips, zone safety explanations, scan zone badges, stronger post-onboarding next-step guidance, and clearer trading copy on port pages.
+- Added a dedicated `public/research.php` console plus cockpit surfacing for an active research project and unlocked progression tracks.
 - Updated shared presentation/layout files:
   - `public/header.php`
   - `public/footer.php`
@@ -116,6 +117,13 @@ This changelog is organized by project state and change area rather than by date
 - Reworked the player profile page to use cached profile snapshots where appropriate and to present a clearer public/private split between self-view or admin intel and limited public pilot info.
 - Reworked the login-required gate in `public/includes/checklogin.php` so protected pages fail with a clearer player-facing sign-in screen instead of the older plain text prompt.
 - Added a persistent achievement system with tracked unlocks, retroactive state sync, a dedicated `public/achievements.php` badge case, and cockpit/profile surfacing for earned achievements.
+- Added a permanent research progression system with time-based projects, persistent unlock tracking, and a player-facing research console.
+
+### Economy and progression systems
+
+- Added a research tree in `public/includes/research.php` with Commerce, Engineering, and Command tracks.
+- Research now grants real gameplay effects instead of cosmetic-only unlocks, including improved commodity pricing, discounted special-port purchases, zero-turn depot refits at the top engineering tier, and increased mission payouts.
+- Research completion is resolved automatically from stored completion times, so projects finish cleanly on the next player interaction without needing a separate manual claim step.
 
 ### Ranking, score, and bounty changes
 

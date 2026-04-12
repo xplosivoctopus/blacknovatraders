@@ -20,6 +20,7 @@ This is not just an archival snapshot. The game has been actively updated to:
 - harden legacy admin and session flows
 - improve the in-game interface and overall usability
 - repair legacy ranking math and leaderboard consistency issues
+- add a real mid-game research layer with permanent progression bonuses
 
 ## New Player Guidance
 

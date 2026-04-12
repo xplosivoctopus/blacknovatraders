@@ -176,7 +176,11 @@ function phpChangeDelta ($desiredvalue, $currentvalue)
     return $DeltaCost;
 }
 
-if ($playerinfo['turns'] < 1 )
+$required_port_turns = ($sectorinfo['port_type'] == 'special')
+    ? bnt_research_special_port_turn_cost((int) $playerinfo['ship_id'])
+    : 1;
+
+if ($playerinfo['turns'] < $required_port_turns)
 {
     echo $l_trade_turnneed . "<br><br>";
 }
@@ -184,6 +188,27 @@ else
 {
     if ($sectorinfo['port_type'] == "special")
     {
+        $upgrade_cost = bnt_research_adjust_special_port_price((int) $playerinfo['ship_id'], (float) $upgrade_cost);
+        $special_port_price_keys = array(
+            'dev_genesis_price',
+            'dev_beacon_price',
+            'dev_emerwarp_price',
+            'dev_warpedit_price',
+            'dev_minedeflector_price',
+            'dev_escapepod_price',
+            'dev_fuelscoop_price',
+            'dev_lssd_price',
+            'fighter_price',
+            'torpedo_price',
+            'armor_price',
+            'colonist_price',
+        );
+        foreach ($special_port_price_keys as $priceKey) {
+            if (isset($$priceKey)) {
+                $$priceKey = bnt_research_adjust_special_port_price((int) $playerinfo['ship_id'], (float) $$priceKey);
+            }
+        }
+
         // Kami multi-browser window upgrade fix
         if (array_key_exists('port_shopping', $_SESSION) == false || $_SESSION['port_shopping'] != true)
         {
@@ -748,7 +773,10 @@ else
                 BuildOneCol ("$l_lssd $l_trade_installed");
             }
 
-            $query = $query . ", turns=turns-1, turns_used=turns_used+1 WHERE ship_id=$playerinfo[ship_id]";
+            if ($required_port_turns > 0) {
+                $query = $query . ", turns=turns-$required_port_turns, turns_used=turns_used+$required_port_turns";
+            }
+            $query = $query . " WHERE ship_id=$playerinfo[ship_id]";
             $purchase = $db->Execute("$query");
             db_op_result ($db, $purchase, __LINE__, __FILE__, $db_logging);
             if ($purchase)
@@ -882,6 +910,11 @@ else
             $trade_goods = round(abs((int) ($_POST['buy_trade_goods'] ?? 0))) - round(abs((int) ($_POST['sell_trade_goods'] ?? 0)));
             $trade_energy = round(abs((int) ($_POST['buy_trade_energy'] ?? 0))) - round(abs((int) ($_POST['sell_trade_energy'] ?? 0)));
 
+            $ore_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $ore_price, $sectorinfo['port_type'] == 'ore');
+            $organics_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $organics_price, $sectorinfo['port_type'] == 'organics');
+            $goods_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $goods_price, $sectorinfo['port_type'] == 'goods');
+            $energy_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $energy_price, $sectorinfo['port_type'] == 'energy');
+
             $cargo_exchanged = max($trade_ore, 0) + max($trade_organics, 0) + max($trade_goods, 0);
         }
         else
@@ -900,6 +933,11 @@ else
             $organics_price  =  $price_array['organics'];
             $goods_price     =  $price_array['goods'];
             $energy_price    =  $price_array['energy'];
+
+            $ore_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $ore_price, $sectorinfo['port_type'] == 'ore');
+            $organics_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $organics_price, $sectorinfo['port_type'] == 'organics');
+            $goods_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $goods_price, $sectorinfo['port_type'] == 'goods');
+            $energy_price = bnt_research_adjust_trade_price((int) $playerinfo['ship_id'], (float) $energy_price, $sectorinfo['port_type'] == 'energy');
 
             $cargo_exchanged = $trade_ore + $trade_organics + $trade_goods;
         }
