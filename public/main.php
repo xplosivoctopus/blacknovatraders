@@ -532,6 +532,30 @@ if ($playerinfo['sector'] != 0) {
   border: 1px solid rgba(0,255,136,0.18);
   box-shadow: 0 0 22px rgba(0,255,136,0.08), 0 6px 18px rgba(0,0,0,0.38);
 }
+.ck-onboard--complete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+}
+.ck-onboard--complete .ck-onboard__eyebrow {
+  margin-bottom: 2px;
+}
+.ck-onboard--complete .ck-onboard__title {
+  margin: 0;
+  font-size: 16px;
+}
+.ck-onboard--complete .ck-onboard__copy {
+  font-size: 12px;
+  max-width: none;
+}
+.ck-onboard__complete-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
 .ck-onboard__eyebrow {
   font-family: var(--font-hud);
   font-size: 10px;
@@ -725,6 +749,8 @@ if ($playerinfo['sector'] != 0) {
   .ck-onboard__top { flex-direction: column; }
   .ck-onboard__status { text-align: left; }
   .ck-onboard__grid { grid-template-columns: 1fr; }
+  .ck-onboard--complete { flex-direction: column; align-items: flex-start; }
+  .ck-onboard__complete-actions { flex-wrap: wrap; }
 }
 
 /* ── Mission Bar ─────────────────────────────────────────── */
@@ -1048,14 +1074,23 @@ if ($notification_total > 0) {
 }
 
 if ($onboardingProgress !== null) {
-    echo "<section class='ck-onboard'>\n";
-    echo "  <div class='ck-onboard__eyebrow'>Starter Flight</div>\n";
-    echo "  <div class='ck-onboard__top'>\n";
-    echo "    <div>\n";
     if (!empty($onboardingProgress['is_complete'])) {
-        echo "      <h2 class='ck-onboard__title'>Starter mission chain complete</h2>\n";
-        echo "      <p class='ck-onboard__copy'>You have cleared the first-session flight path: scan, move, trade, return to Sol, and upgrade. The bonus payout is already in your account, and future pilots can follow the same chain from this dashboard.</p>\n";
+        echo "<section class='ck-onboard ck-onboard--complete'>\n";
+        echo "  <div>\n";
+        echo "    <div class='ck-onboard__eyebrow'>Starter Flight Complete</div>\n";
+        echo "    <h2 class='ck-onboard__title'>Starter flight cleared</h2>\n";
+        echo "    <p class='ck-onboard__copy'>The tutorial route and bonus payout are complete.</p>\n";
+        echo "  </div>\n";
+        echo "  <div class='ck-onboard__complete-actions'>\n";
+        echo "    <span class='ck-onboard__reward'>Bonus +" . NUMBER((int) $onboardingProgress['bonus_reward_credits']) . " credits claimed</span>\n";
+        echo "    <a class='ck-onboard__cta' href='missions.php'>Open Missions</a>\n";
+        echo "  </div>\n";
+        echo "</section>\n";
     } else {
+        echo "<section class='ck-onboard'>\n";
+        echo "  <div class='ck-onboard__eyebrow'>Starter Flight</div>\n";
+        echo "  <div class='ck-onboard__top'>\n";
+        echo "    <div>\n";
         echo "      <h2 class='ck-onboard__title'>Start here if this is your first session</h2>\n";
         echo "      <p class='ck-onboard__copy'>This guided route teaches the core early-game loop through the real UI: scan nearby space, leave Sol, dock at a port, trade, come back, and buy an upgrade. Each step pays out bonus credits so a new pilot can recover from trial-and-error.</p>\n";
     }
@@ -1113,7 +1148,9 @@ if ($onboardingProgress !== null) {
     echo "      </div>\n";
     echo "    </div>\n";
     echo "  </div>\n";
-    echo "</section>\n";
+    if (empty($onboardingProgress['is_complete'])) {
+        echo "</section>\n";
+    }
 }
 
 // ── MISSIONS BAR ─────────────────────────────────────────────────────
