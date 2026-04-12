@@ -1414,6 +1414,7 @@ echo "</div>\n"; // end center panel
 echo "<div class='ck-side-stack'>\n";
 echo "<div class='ck-panel'>\n";
 echo "  <div class='ck-sec'>" . $l->get('l_realspace') . "</div>\n";
+echo "  <nav class='ck-nav'>\n";
 foreach ([1, 2, 3] as $pn) {
     $pd = $playerinfo["preset{$pn}"];
     echo "  <div class='ck-nav-row'>\n";
@@ -1422,10 +1423,12 @@ foreach ([1, 2, 3] as $pn) {
     echo "  </div>\n";
 }
 echo "  <a class='ck-cmd' href='rsmove.php'>=&gt; " . $l->get('l_main_other') . "</a>\n";
+echo "  </nav>\n";
 echo "</div>\n";
 
 echo "<div class='ck-panel'>\n";
 echo "  <div class='ck-sec'>" . $l->get('l_main_warpto') . "</div>\n";
+echo "  <nav class='ck-nav'>\n";
 if (!$num_links) {
     echo "  <span class='ck-warp-none'>" . $l->get('l_no_warplink') . "</span>\n";
 } else {
@@ -1437,6 +1440,7 @@ if (!$num_links) {
     }
 }
 echo "  <a class='ck-fullscan dis' href='lrscan.php?sector=*' data-modal-fetch='1' data-modal-title='" . $l->get('l_fullscan') . "' data-refresh-on-close='1'>[" . $l->get('l_fullscan') . "]</a>\n";
+echo "  </nav>\n";
 echo "</div>\n"; // end right panel
 if ($isAdminUser) {
     echo "<div class='ck-panel'>\n";
