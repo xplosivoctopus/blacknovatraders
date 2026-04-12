@@ -622,7 +622,7 @@ function bnt_admin_render_styles(): void
   transition: border-color 0.2s;
 }
 .admin-panel select:focus { border-color: #00eeff; box-shadow: 0 0 0 2px rgba(0,238,255,0.11); }
-.admin-panel select[size] {
+.admin-panel select[size]:not([size='1']) {
   min-height: 170px;
   padding: 6px;
 }
