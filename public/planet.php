@@ -24,8 +24,12 @@ updatecookie ();
 // New database driven language entries
 load_languages($db, $lang, array('bounty', 'port', 'main', 'planet', 'report', 'common', 'global_includes', 'global_funcs', 'footer', 'news', 'combat'), $langvars, $db_logging);
 
+$isModalRequest = !empty($_REQUEST['modal']);
+
 $title = $l_planet_title;
-include "header.php";
+if (!$isModalRequest) {
+    include "header.php";
+}
 
 if (checklogin () )
 {
@@ -50,7 +54,9 @@ if (array_key_exists('planet_id', $_GET) == true)
     $planet_id = (int) $_GET['planet_id'];
 }
 
-bigtitle ();
+if (!$isModalRequest) {
+    bigtitle ();
+}
 
 function bnt_planet_escape(string $value): string
 {
@@ -346,7 +352,17 @@ function bnt_planet_render_panel(array $planetinfo, array $options = array()): v
             $href = bnt_planet_escape((string) ($action['href'] ?? 'main.php'));
             $label = bnt_planet_escape((string) ($action['label'] ?? 'Continue'));
             $class = bnt_planet_escape((string) ($action['class'] ?? ''));
-            echo "        <a class='bnt-planet-panel__action {$class}' href='{$href}'>{$label}</a>\n";
+            $extraAttributes = '';
+            if (!empty($action['data_modal_fetch'])) {
+                $extraAttributes .= " data-modal-fetch='1'";
+            }
+            if (!empty($action['data_modal_title'])) {
+                $extraAttributes .= " data-modal-title='" . bnt_planet_escape((string) $action['data_modal_title']) . "'";
+            }
+            if (!empty($action['data_refresh_on_close'])) {
+                $extraAttributes .= " data-refresh-on-close='" . bnt_planet_escape((string) $action['data_refresh_on_close']) . "'";
+            }
+            echo "        <a class='bnt-planet-panel__action {$class}' href='{$href}'{$extraAttributes}>{$label}</a>\n";
         }
         echo "      </div>\n";
     }
@@ -430,7 +446,17 @@ function bnt_planet_action_links_html(array $actions): string
         $href = bnt_planet_escape((string) ($action['href'] ?? 'planet.php'));
         $label = bnt_planet_escape((string) ($action['label'] ?? 'Continue'));
         $class = bnt_planet_escape((string) ($action['class'] ?? ''));
-        $html .= "<a class='bnt-planet-panel__action {$class}' href='{$href}'>{$label}</a>";
+        $extraAttributes = '';
+        if (!empty($action['data_modal_fetch'])) {
+            $extraAttributes .= " data-modal-fetch='1'";
+        }
+        if (!empty($action['data_modal_title'])) {
+            $extraAttributes .= " data-modal-title='" . bnt_planet_escape((string) $action['data_modal_title']) . "'";
+        }
+        if (!empty($action['data_refresh_on_close'])) {
+            $extraAttributes .= " data-refresh-on-close='" . bnt_planet_escape((string) $action['data_refresh_on_close']) . "'";
+        }
+        $html .= "<a class='bnt-planet-panel__action {$class}' href='{$href}'{$extraAttributes}>{$label}</a>";
     }
     $html .= "</div>";
 
@@ -444,6 +470,74 @@ function bnt_planet_render_ops(string $title, string $copy, array $actions): voi
     echo "  <p class='bnt-planet-ops__copy'>" . bnt_planet_escape($copy) . "</p>\n";
     echo bnt_planet_action_links_html($actions);
     echo "</section>\n";
+}
+
+function bnt_planet_finish(bool $isModalRequest): void
+{
+    if (!$isModalRequest) {
+        text_GOTOMAIN();
+        include "footer.php";
+    }
+}
+
+function bnt_planet_render_modal_shell(): void
+{
+    echo <<<HTML
+<style>
+#planet-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:1000}
+#planet-modal .planet-modal-shell{position:relative;width:min(960px,92vw);height:min(760px,88vh);margin:4vh auto 0;background:linear-gradient(135deg,rgba(10,33,60,.98),rgba(5,18,35,.98));border:1px solid rgba(0,238,255,.32);box-shadow:0 0 18px rgba(0,238,255,.14),0 16px 40px rgba(0,0,0,.55)}
+#planet-modal .planet-modal-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:linear-gradient(90deg,rgba(64,0,64,.95),rgba(6,23,38,.98));color:#fff;border-bottom:1px solid rgba(0,238,255,.22)}
+#planet-modal .planet-modal-body{height:calc(100% - 44px);overflow:auto;padding:14px;color:#ddeeff}
+#planet-modal .planet-modal-loading,#planet-modal .planet-modal-error{padding:12px;border:1px solid rgba(0,238,255,.16);background:rgba(4,18,34,.78)}
+#planet-modal .planet-modal-error{color:#ff9fb0}
+</style>
+<div id="planet-modal">
+  <div class="planet-modal-shell" role="dialog" aria-modal="true" aria-labelledby="planet-modal-title">
+    <div class="planet-modal-header">
+      <strong id="planet-modal-title">Planet Scan</strong>
+      <button id="planet-modal-close" type="button" style="border:1px solid #fff;background:#500050;color:#fff;padding:4px 10px;cursor:pointer;">Close</button>
+    </div>
+    <div id="planet-modal-body" class="planet-modal-body"><div class="planet-modal-loading">Loading...</div></div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal=document.getElementById('planet-modal');
+  var body=document.getElementById('planet-modal-body');
+  var closeButton=document.getElementById('planet-modal-close');
+  var title=document.getElementById('planet-modal-title');
+  var refreshOnClose=false;
+  function closeModal(){ modal.style.display='none'; body.innerHTML='<div class="planet-modal-loading">Loading...</div>'; if(refreshOnClose){ window.location.reload(); } refreshOnClose=false; }
+  function withModalParam(url){ return url+(url.indexOf('?')===-1?'?':'&')+'modal=1'; }
+  function load(url){
+    body.innerHTML='<div class="planet-modal-loading">Loading...</div>';
+    modal.style.display='block';
+    var xhr=new XMLHttpRequest();
+    xhr.open('GET', withModalParam(url), true);
+    xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
+    xhr.onreadystatechange=function(){
+      if(xhr.readyState!==4){return;}
+      if(xhr.status>=200 && xhr.status<300){ body.innerHTML=xhr.responseText; }
+      else { body.innerHTML='<div class="planet-modal-error">Unable to load content.</div>'; }
+    };
+    xhr.send();
+  }
+  document.addEventListener('click', function(event){
+    var trigger=event.target.closest('a[data-modal-fetch]');
+    if(!trigger){
+      if(event.target===modal){ closeModal(); }
+      return;
+    }
+    event.preventDefault();
+    title.textContent=trigger.getAttribute('data-modal-title') || trigger.textContent.trim();
+    refreshOnClose=trigger.getAttribute('data-refresh-on-close')==='1';
+    load(trigger.href);
+  });
+  closeButton.addEventListener('click', closeModal);
+  document.addEventListener('keydown', function(event){ if(event.key==='Escape' && modal.style.display==='block'){ closeModal(); }});
+})();
+</script>
+HTML;
 }
 
 bnt_planet_print_styles();
@@ -609,7 +703,7 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                     'copy' => 'This planet is already under another pilot’s control. You can inspect, scan, trade if the market is open, or attack if you are prepared for the consequences.',
                     'hint' => 'Use scan first if you need intel. Attack only if you are ready for planetary defenses, retaliation, and the wider PvP consequences around this sector.',
                     'actions' => array(
-                        array('href' => "planet.php?planet_id=$planet_id&command=scan", 'label' => 'Scan Planet'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=scan", 'label' => 'Scan Planet', 'data_modal_fetch' => '1', 'data_modal_title' => 'Planet Scan', 'data_refresh_on_close' => '1'),
                         array('href' => "planet.php?planet_id=$planet_id&command=attack", 'label' => 'Attack Planet', 'class' => 'bnt-planet-panel__action--danger'),
                         array('href' => 'main.php', 'label' => 'Back To Cockpit'),
                     ),
@@ -1110,8 +1204,7 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             {
                 adminlog($db, 57, "{$ip}|{$playerinfo['ship_id']}|Tried to Scan without clicking on the Planet.");
                 echo "You need to Click on the planet first.<br><br>";
-                text_GOTOMAIN ();
-                include "footer.php";
+                bnt_planet_finish($isModalRequest);
                 die ();
             }
             unset($_SESSION['planet_selected']);
@@ -1119,9 +1212,15 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             // Scan menu
             if ($playerinfo['turns'] < 1)
             {
-                echo "$l_plant_scn_turn<br><br>";
-                text_GOTOMAIN ();
-                include "footer.php";
+                bnt_planet_render_card(
+                    'Planet Scan',
+                    'Insufficient Turns',
+                    trim($l_plant_scn_turn),
+                    bnt_planet_action_links_html(array(
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                    ))
+                );
+                bnt_planet_finish($isModalRequest);
                 die ();
             }
 
@@ -1140,10 +1239,16 @@ if (!is_bool($planetinfo) && $planetinfo != false )
             if ($roll > $success)
             {
                 // If scan fails - inform both player and target.
-                echo "$l_planet_noscan<br><br>";
-                text_GOTOMAIN ();
+                bnt_planet_render_card(
+                    'Planet Scan',
+                    'Scan Failed',
+                    'Sensors cannot get a fix on target. Planet scans are opposed by the defending pilot’s cloaking systems, so stronger Sensors improve your odds.',
+                    bnt_planet_action_links_html(array(
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                    ))
+                );
                 playerlog ($db, $ownerinfo['ship_id'], LOG_PLANET_SCAN_FAIL, "$planetinfo[name]|$playerinfo[sector]|$playerinfo[character_name]");
-                include "footer.php";
+                bnt_planet_finish($isModalRequest);
                 die ();
             }
             else
@@ -1158,7 +1263,10 @@ if (!is_bool($planetinfo) && $planetinfo != false )
 
                 $l_planet_scn_report = str_replace ("[name]", $planetinfo['name'], $l_planet_scn_report);
                 $l_planet_scn_report = str_replace ("[owner]", $ownerinfo['character_name'], $l_planet_scn_report);
-                echo "$l_planet_scn_report<br><br>";
+                echo "<section class='bnt-planet-card'>\n";
+                echo "  <div class='bnt-planet-card__eyebrow'>Planet Scan</div>\n";
+                echo "  <h3 class='bnt-planet-card__title'>Scan Report</h3>\n";
+                echo "  <p class='bnt-planet-card__copy'>" . bnt_planet_escape(trim($l_planet_scn_report)) . "</p>\n";
                 echo "<table>";
                 echo "<tr><td>$l_commodities:</td><td></td>";
                 echo "<tr><td>$l_organics:</td>";
@@ -1328,6 +1436,10 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                     }
                     $res->MoveNext();
                 }
+                echo bnt_planet_action_links_html(array(
+                    array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                ));
+                echo "</section>\n";
             }
             $update = $db->Execute("UPDATE {$db->prefix}ships SET turns=turns-1, turns_used=turns_used+1 WHERE ship_id=$playerinfo[ship_id]");
             db_op_result ($db, $update, __LINE__, __FILE__, $db_logging);
@@ -1429,6 +1541,8 @@ if ($canUsePlanetServices) {
 }
 
 echo "</div>\n";
-text_GOTOMAIN ();
-include "footer.php";
+if (!$isModalRequest) {
+    bnt_planet_render_modal_shell();
+}
+bnt_planet_finish($isModalRequest);
 ?>
