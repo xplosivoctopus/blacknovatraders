@@ -368,6 +368,20 @@ function bnt_planet_render_card(string $eyebrow, string $title, string $copy, st
     echo "</section>\n";
 }
 
+function bnt_planet_action_links_html(array $actions): string
+{
+    $html = "<div class='bnt-planet-card__actions'>";
+    foreach ($actions as $action) {
+        $href = bnt_planet_escape((string) ($action['href'] ?? 'planet.php'));
+        $label = bnt_planet_escape((string) ($action['label'] ?? 'Continue'));
+        $class = bnt_planet_escape((string) ($action['class'] ?? ''));
+        $html .= "<a class='bnt-planet-panel__action {$class}' href='{$href}'>{$label}</a>";
+    }
+    $html .= "</div>";
+
+    return $html;
+}
+
 echo "<div class='bnt-planet-legacy'>\n";
 
 // Get the Player Info
@@ -719,16 +733,31 @@ if (!is_bool($planetinfo) && $planetinfo != false )
         {
             if ($planetinfo['sells'] == "Y")
             {
-                // Set planet to not sell
-                echo "$l_planet_nownosell<br>";
                 $result4 = $db->Execute("UPDATE {$db->prefix}planets SET sells='N' WHERE planet_id=$planet_id");
                 db_op_result ($db, $result4, __LINE__, __FILE__, $db_logging);
+                bnt_planet_render_card(
+                    'Planet Market',
+                    'Market Closed',
+                    trim($l_planet_nownosell),
+                    bnt_planet_action_links_html(array(
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=sell", 'label' => 'Open Market Again'),
+                    ))
+                );
             }
             else
             {
-                echo "$l_planet_nowsell<br>";
                 $result4b = $db->Execute ("UPDATE {$db->prefix}planets SET sells='Y' WHERE planet_id=$planet_id");
                 db_op_result ($db, $result4b, __LINE__, __FILE__, $db_logging);
+                bnt_planet_render_card(
+                    'Planet Market',
+                    'Market Open',
+                    trim($l_planet_nowsell),
+                    bnt_planet_action_links_html(array(
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
+                    ))
+                );
             }
         }
         elseif ($command == "name")
@@ -770,41 +799,60 @@ if (!is_bool($planetinfo) && $planetinfo != false )
         }
         elseif ($command == "land")
         {
-            // Land menu
-            echo "$l_planet_landed<br><br>";
             $update = $db->Execute("UPDATE {$db->prefix}ships SET on_planet='Y', planet_id=$planet_id WHERE ship_id=$playerinfo[ship_id]");
             db_op_result ($db, $update, __LINE__, __FILE__, $db_logging);
+            bnt_planet_render_card(
+                'Surface Access',
+                'Landing Complete',
+                trim($l_planet_landed),
+                bnt_planet_action_links_html(array(
+                    array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                    array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Cargo'),
+                    array('href' => "planet.php?planet_id=$planet_id&command=leave", 'label' => 'Leave Surface'),
+                ))
+            );
         }
         elseif ($command == "leave")
         {
-            // Leave menu
-            echo "$l_planet_left<br><br>";
             $update = $db->Execute("UPDATE {$db->prefix}ships SET on_planet='N' WHERE ship_id=$playerinfo[ship_id]");
             db_op_result ($db, $update, __LINE__, __FILE__, $db_logging);
+            bnt_planet_render_card(
+                'Surface Access',
+                'Returned To Orbit',
+                trim($l_planet_left),
+                bnt_planet_action_links_html(array(
+                    array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                    array('href' => 'main.php', 'label' => 'Back To Cockpit'),
+                ))
+            );
         }
         elseif ($command == "transfer")
         {
-            // Transfer menu
             global $l_planet;
             $free_holds = NUM_HOLDS ($playerinfo['hull']) - $playerinfo['ship_ore'] - $playerinfo['ship_organics'] - $playerinfo['ship_goods'] - $playerinfo['ship_colonists'];
             $free_power = NUM_ENERGY ($playerinfo['power']) - $playerinfo['ship_energy'];
             $l_planet_cinfo = str_replace ("[cargo]", NUMBER ($free_holds), $l_planet_cinfo);
             $l_planet_cinfo = str_replace ("[energy]", NUMBER ($free_power), $l_planet_cinfo);
-            echo "$l_planet_cinfo<br><br>";
-            echo "<form action=planet2.php?planet_id=$planet_id method=post>";
-            echo "<table width=\"100%\" border=0 cellspacing=0 cellpadding=0>";
-            echo "<tr bgcolor=\"$color_header\"><td><strong>$l_commodity</strong></td><td><strong>$l_planet</strong></td><td><strong>$l_ship</strong></td><td><strong>$l_planet_transfer_link</strong></td><td><strong>$l_planet_toplanet</strong></td><td><strong>$l_all?</strong></td></tr>";
-            echo "<tr bgcolor=\"$color_line1\"><td>$l_ore</td><td>" . NUMBER ($planetinfo['ore']) . "</td><td>" . NUMBER ($playerinfo['ship_ore']) . "</td><td><input type=text name=transfer_ore size=10 maxlength=20></td><td><input type=CHECKBOX name=tpore value=-1></td><td><input type=CHECKBOX name=allore value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line2\"><td>$l_organics</td><td>" . NUMBER ($planetinfo['organics']) . "</td><td>" . NUMBER ($playerinfo['ship_organics']) . "</td><td><input type=text name=transfer_organics size=10 maxlength=20></td><td><input type=CHECKBOX name=tporganics value=-1></td><td><input type=CHECKBOX name=allorganics value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line1\"><td>$l_goods</td><td>" . NUMBER ($planetinfo['goods']) . "</td><td>" . NUMBER ($playerinfo['ship_goods']) . "</td><td><input type=text name=transfer_goods size=10 maxlength=20></td><td><input type=CHECKBOX name=tpgoods value=-1></td><td><input type=CHECKBOX name=allgoods value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line2\"><td>$l_energy</td><td>" . NUMBER ($planetinfo['energy']) . "</td><td>" . NUMBER ($playerinfo['ship_energy']) . "</td><td><input type=text name=transfer_energy size=10 maxlength=20></td><td><input type=CHECKBOX name=tpenergy value=-1></td><td><input type=CHECKBOX name=allenergy value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line1\"><td>$l_colonists</td><td>" . NUMBER ($planetinfo['colonists']) . "</td><td>" . NUMBER ($playerinfo['ship_colonists']) . "</td><td><input type=text name=transfer_colonists size=10 maxlength=20></td><td><input type=CHECKBOX name=tpcolonists value=-1></td><td><input type=CHECKBOX name=allcolonists value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line2\"><td>$l_fighters</td><td>" . NUMBER ($planetinfo['fighters']) . "</td><td>" . NUMBER ($playerinfo['ship_fighters']) . "</td><td><input type=text name=transfer_fighters size=10 maxlength=20></td><td><input type=CHECKBOX name=tpfighters value=-1></td><td><input type=CHECKBOX name=allfighters value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line1\"><td>$l_torps</td><td>" . NUMBER ($planetinfo['torps']) . "</td><td>" . NUMBER ($playerinfo['torps']) . "</td><td><input type=text name=transfer_torps size=10 maxlength=20></td><td><input type=CHECKBOX name=tptorps value=-1></td><td><input type=CHECKBOX name=alltorps value=-1></td></tr>";
-            echo "<tr bgcolor=\"$color_line2\"><td>$l_credits</td><td>" . NUMBER ($planetinfo['credits']) . "</td><td>" . NUMBER ($playerinfo['credits']) . "</td><td><input type=text name=transfer_credits size=10 maxlength=20></td><td><input type=CHECKBOX name=tpcredits value=-1></td><td><input type=CHECKBOX name=allcredits value=-1></td></tr>";
-            echo "</table><br>";
-            echo "<input type=submit value=$l_planet_transfer_link>&nbsp;<input type=RESET value=Reset>";
-            echo "</form>";
+            $bodyHtml = "<p class='bnt-planet-card__copy'>" . bnt_planet_escape($l_planet_cinfo) . "</p>";
+            $bodyHtml .= "<form action=planet2.php?planet_id=$planet_id method=post>";
+            $bodyHtml .= "<table width=\"100%\" border=0 cellspacing=0 cellpadding=0>";
+            $bodyHtml .= "<tr bgcolor=\"$color_header\"><td><strong>$l_commodity</strong></td><td><strong>$l_planet</strong></td><td><strong>$l_ship</strong></td><td><strong>$l_planet_transfer_link</strong></td><td><strong>$l_planet_toplanet</strong></td><td><strong>$l_all?</strong></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line1\"><td>$l_ore</td><td>" . NUMBER ($planetinfo['ore']) . "</td><td>" . NUMBER ($playerinfo['ship_ore']) . "</td><td><input type=text name=transfer_ore size=10 maxlength=20></td><td><input type=CHECKBOX name=tpore value=-1></td><td><input type=CHECKBOX name=allore value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line2\"><td>$l_organics</td><td>" . NUMBER ($planetinfo['organics']) . "</td><td>" . NUMBER ($playerinfo['ship_organics']) . "</td><td><input type=text name=transfer_organics size=10 maxlength=20></td><td><input type=CHECKBOX name=tporganics value=-1></td><td><input type=CHECKBOX name=allorganics value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line1\"><td>$l_goods</td><td>" . NUMBER ($planetinfo['goods']) . "</td><td>" . NUMBER ($playerinfo['ship_goods']) . "</td><td><input type=text name=transfer_goods size=10 maxlength=20></td><td><input type=CHECKBOX name=tpgoods value=-1></td><td><input type=CHECKBOX name=allgoods value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line2\"><td>$l_energy</td><td>" . NUMBER ($planetinfo['energy']) . "</td><td>" . NUMBER ($playerinfo['ship_energy']) . "</td><td><input type=text name=transfer_energy size=10 maxlength=20></td><td><input type=CHECKBOX name=tpenergy value=-1></td><td><input type=CHECKBOX name=allenergy value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line1\"><td>$l_colonists</td><td>" . NUMBER ($planetinfo['colonists']) . "</td><td>" . NUMBER ($playerinfo['ship_colonists']) . "</td><td><input type=text name=transfer_colonists size=10 maxlength=20></td><td><input type=CHECKBOX name=tpcolonists value=-1></td><td><input type=CHECKBOX name=allcolonists value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line2\"><td>$l_fighters</td><td>" . NUMBER ($planetinfo['fighters']) . "</td><td>" . NUMBER ($playerinfo['ship_fighters']) . "</td><td><input type=text name=transfer_fighters size=10 maxlength=20></td><td><input type=CHECKBOX name=tpfighters value=-1></td><td><input type=CHECKBOX name=allfighters value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line1\"><td>$l_torps</td><td>" . NUMBER ($planetinfo['torps']) . "</td><td>" . NUMBER ($playerinfo['torps']) . "</td><td><input type=text name=transfer_torps size=10 maxlength=20></td><td><input type=CHECKBOX name=tptorps value=-1></td><td><input type=CHECKBOX name=alltorps value=-1></td></tr>";
+            $bodyHtml .= "<tr bgcolor=\"$color_line2\"><td>$l_credits</td><td>" . NUMBER ($planetinfo['credits']) . "</td><td>" . NUMBER ($playerinfo['credits']) . "</td><td><input type=text name=transfer_credits size=10 maxlength=20></td><td><input type=CHECKBOX name=tpcredits value=-1></td><td><input type=CHECKBOX name=allcredits value=-1></td></tr>";
+            $bodyHtml .= "</table><div class='bnt-planet-card__actions'><input class='bnt-planet-panel__action bnt-planet-panel__action--primary' type=submit value=\"$l_planet_transfer_link\"><input class='bnt-planet-panel__action' type=RESET value=\"Reset\"><a class='bnt-planet-panel__action' href='planet.php?planet_id=$planet_id'>Back To Planet</a></div>";
+            $bodyHtml .= "</form>";
+            bnt_planet_render_card(
+                'Planet Logistics',
+                'Transfer Cargo And Credits',
+                'Move resources between your ship and the planet. Use this to stockpile cargo, store credits, or load up before your next run.',
+                $bodyHtml
+            );
         }
         elseif ($command == "base")
         {
@@ -830,7 +878,14 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                 // Check if the player has enough turns to create the base.
                 if ($playerinfo['turns'] <= 0)
                 {
-                    echo "$l_igb_notenturns";
+                    bnt_planet_render_card(
+                        'Base Construction',
+                        'Not Enough Turns',
+                        trim($l_igb_notenturns),
+                        bnt_planet_action_links_html(array(
+                            array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                        ))
+                    );
                 }
                 else
                 {
@@ -847,15 +902,21 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                     db_op_result ($db, $result3, __LINE__, __FILE__, $db_logging);
                     $planetinfo = $result3->fields;
 
-                    // Notify User Of Base Results
-                    echo "$l_planet_bbuild<br><br>";
-
                     // Calc Ownership and Notify User Of Results
                     $ownership = calc_ownership ($playerinfo['sector'] );
-                    if (!empty($ownership))
-                    {
-                        echo "$ownership<p>";
+                    $copy = trim($l_planet_bbuild);
+                    if (!empty($ownership)) {
+                        $copy .= ' ' . trim(strip_tags($ownership));
                     }
+                    bnt_planet_render_card(
+                        'Base Construction',
+                        'Base Built',
+                        $copy,
+                        bnt_planet_action_links_html(array(
+                            array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet', 'class' => 'bnt-planet-panel__action--primary'),
+                            array('href' => 'planet_report.php', 'label' => 'Open Planet Report'),
+                        ))
+                    );
                 }
             }
             else
@@ -864,7 +925,15 @@ if (!is_bool($planetinfo) && $planetinfo != false )
                 $l_planet_baseinfo = str_replace ("[base_ore]", $base_ore, $l_planet_baseinfo);
                 $l_planet_baseinfo = str_replace ("[base_organics]", $base_organics, $l_planet_baseinfo);
                 $l_planet_baseinfo = str_replace ("[base_goods]", $base_goods, $l_planet_baseinfo);
-                echo "$l_planet_baseinfo<br><br>";
+                bnt_planet_render_card(
+                    'Base Construction',
+                    'Base Requirements Not Met',
+                    trim($l_planet_baseinfo),
+                    bnt_planet_action_links_html(array(
+                        array('href' => "planet.php?planet_id=$planet_id&command=transfer", 'label' => 'Transfer Resources', 'class' => 'bnt-planet-panel__action--primary'),
+                        array('href' => "planet.php?planet_id=$planet_id", 'label' => 'Return To Planet'),
+                    ))
+                );
             }
         }
         elseif ($command == "productions")
