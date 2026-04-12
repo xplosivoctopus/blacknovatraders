@@ -1535,7 +1535,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
 
                     echo "<table border='0' cellspacing='2' cellpadding='2'>";
                     echo "<tr><td><tt>          Planet Owner</tt></td><td>";
-                    echo "<select size='1' name='owner'>";
+                    echo "<select size='1' name='owner' style='width:220px; max-width:100%;'>";
                     $ressuba = $db->Execute("SELECT ship_id,character_name FROM {$db->prefix}ships ORDER BY character_name;");
                     db_op_result ($db, $ressuba, __LINE__, __FILE__, $db_logging);
                     echo "<option value='0'>No One</option>";
@@ -1544,11 +1544,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
                         $rowsuba=$ressuba->fields;
                         if ($rowsuba['ship_id'] == $row['owner'])
                         {
-                            echo "<option selected='$rowsuba[ship_id]' value='$rowsuba[ship_id]'>$rowsuba[character_name]</option>";
+                            echo "<option selected='$rowsuba[ship_id]' value='$rowsuba[ship_id]'>" . htmlspecialchars($rowsuba['character_name'], ENT_QUOTES, 'UTF-8') . "</option>";
                         }
                         else
                         {
-                            echo "<option value='$rowsuba[ship_id]'>$rowsuba[character_name]</option>";
+                            echo "<option value='$rowsuba[ship_id]'>" . htmlspecialchars($rowsuba['character_name'], ENT_QUOTES, 'UTF-8') . "</option>";
                         }
 
                         $ressuba->MoveNext();
