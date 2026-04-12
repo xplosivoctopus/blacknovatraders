@@ -163,6 +163,7 @@ function bnt_planet_print_styles(): void
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+  justify-content: center;
 }
 .bnt-planet-panel__action {
   display: inline-block;
