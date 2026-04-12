@@ -1535,7 +1535,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
 
                     echo "<table border='0' cellspacing='2' cellpadding='2'>";
                     echo "<tr><td><tt>          Planet Owner</tt></td><td>";
-                    echo "<select size='1' name='owner' style='width:220px; max-width:100%;'>";
+                    echo "<select size='1' name='owner' style='width:180px; max-width:100%; height:24px; line-height:24px; padding:0 4px; vertical-align:middle;'>";
                     $ressuba = $db->Execute("SELECT ship_id,character_name FROM {$db->prefix}ships ORDER BY character_name;");
                     db_op_result ($db, $ressuba, __LINE__, __FILE__, $db_logging);
                     echo "<option value='0'>No One</option>";
