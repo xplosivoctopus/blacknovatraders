@@ -263,6 +263,7 @@ else
     if ($flag == 0)
     {
         echo "$l_lrs_cantscan<br><br>";
+        echo "Scan a sector directly linked from your current location. Use one of the neighboring sectors listed on the dashboard route panel or the links shown in this sector.<br><br>";
         if ($modal == false)
         {
             TEXT_GOTOMAIN();

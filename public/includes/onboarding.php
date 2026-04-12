@@ -192,6 +192,44 @@ function bnt_onboarding_maybe_grant_bonus(int $shipId): void
     );
 }
 
+function bnt_onboarding_customize_mission(int $shipId, string $missionKey, array $mission): array
+{
+    global $db;
+
+    if ($missionKey !== 'scan_route') {
+        return $mission;
+    }
+
+    $shipResult = $db->Execute(
+        "SELECT sector FROM {$db->prefix}ships WHERE ship_id=? LIMIT 1",
+        array($shipId)
+    );
+    if (!$shipResult || $shipResult->EOF) {
+        return $mission;
+    }
+
+    $currentSector = (int) $shipResult->fields['sector'];
+    $linkResult = $db->Execute(
+        "SELECT link_dest FROM {$db->prefix}links WHERE link_start=? ORDER BY link_dest ASC LIMIT 1",
+        array($currentSector)
+    );
+    if (!$linkResult || $linkResult->EOF) {
+        $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
+        $mission['action_label'] = 'Scan A Linked Sector';
+        $mission['action_modal_title'] = 'Scan A Linked Sector';
+        $mission['action_url'] = 'lrscan.php';
+        return $mission;
+    }
+
+    $targetSector = (int) $linkResult->fields['link_dest'];
+    $mission['description'] = 'Run a long-range scan on a sector directly linked from your current location before moving.';
+    $mission['action_url'] = 'lrscan.php?sector=' . $targetSector;
+    $mission['action_label'] = 'Scan Sector ' . $targetSector;
+    $mission['action_modal_title'] = 'Scan Sector ' . $targetSector;
+
+    return $mission;
+}
+
 function bnt_onboarding_mark_complete(int $shipId, string $missionKey, string $context = ''): bool
 {
     global $db;
@@ -253,6 +291,7 @@ function bnt_onboarding_get_progress(int $shipId): array
 
     $missions = array();
     foreach (bnt_onboarding_definitions() as $missionKey => $definition) {
+        $definition = bnt_onboarding_customize_mission($shipId, $missionKey, $definition);
         $row = $completed[$missionKey] ?? null;
         $missions[] = array(
             'mission_key' => $missionKey,
@@ -261,6 +300,9 @@ function bnt_onboarding_get_progress(int $shipId): array
             'reward_credits' => (int) $definition['reward_credits'],
             'action_url' => $definition['action_url'],
             'action_label' => $definition['action_label'],
+            'action_modal' => !empty($definition['action_modal']),
+            'action_modal_title' => $definition['action_modal_title'] ?? null,
+            'action_refresh_on_close' => !empty($definition['action_refresh_on_close']),
             'is_complete' => ($row !== null),
             'completed_at' => $row['completed_at'] ?? null,
         );
