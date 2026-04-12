@@ -1813,6 +1813,9 @@ echo "</div>\n"; // end ck-wrap
     event.preventDefault();
     title.textContent = 'Trading Port';
     var formData = new FormData(form);
+    if (!formData.has('csrf_token') && window.BNT_CSRF_TOKEN) {
+      formData.append('csrf_token', window.BNT_CSRF_TOKEN);
+    }
     formData.append('modal', '1');
     var payload = new URLSearchParams(formData).toString();
     loadModalContent(form.action || action, {
