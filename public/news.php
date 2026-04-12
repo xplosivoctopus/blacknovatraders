@@ -73,21 +73,36 @@ echo "  </tr>\n";
 
 
 //Select news for date range
-$res = $db->Execute("SELECT * FROM {$db->prefix}news WHERE date > '{$startdate} 00:00:00' AND date < '{$startdate} 23:59:59' ORDER BY news_id DESC");
-db_op_result ($db, $res, __LINE__, __FILE__, $db_logging);
+$newsRows = bnt_cache_remember(
+    bnt_cache_key('news-page-day', array($db->prefix, $startdate)),
+    60,
+    function () use ($db, $startdate, $db_logging) {
+        $result = $db->Execute(
+            "SELECT headline, newstext FROM {$db->prefix}news WHERE date > ? AND date < ? ORDER BY news_id DESC",
+            array($startdate . ' 00:00:00', $startdate . ' 23:59:59')
+        );
+        db_op_result($db, $result, __LINE__, __FILE__, $db_logging);
+
+        $rows = array();
+        while ($result && !$result->EOF) {
+            $rows[] = $result->fields;
+            $result->MoveNext();
+        }
+
+        return $rows;
+    }
+);
 
 //Check to see if there was any news to be shown
-if ($res->RecordCount() > 0 )
+if (count($newsRows) > 0 )
 {
     // Yes we do, now cycle through them.
-    while (!$res->EOF)
+    foreach ($newsRows as $row)
     {
-        $row = $res->fields;
         echo "  <tr>\n";
         echo "    <td bgcolor=\"#003\" align=\"center\" style=\"vertical-align:text-top;\">{$row['headline']}</td>\n";
         echo "    <td bgcolor=\"#003\" style=\"vertical-align:text-top;\"><p align=\"justify\">{$row['newstext']}</p><br></td>\n";
         echo "  </tr>\n";
-        $res->MoveNext();
     }
 }
 else

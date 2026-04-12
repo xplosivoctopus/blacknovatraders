@@ -374,80 +374,92 @@ function bnt_api_require_session_auth(): array
     return $context;
 }
 
-function bnt_api_get_player_snapshot_by_id(int $shipId): ?array
+function bnt_api_get_player_snapshot_by_id(int $shipId, bool $useCache = true): ?array
 {
     global $db;
 
-    $rankedPlayerSql = bnt_rankings_base_player_sql(false);
-    $result = $db->Execute(
-        "SELECT ranked.live_score AS score,
-                ranked.raw_asset_value,
-                ranked.liquid_wealth,
-                ranked.planet_count,
-                ranked.bounty_total,
-                ranked.bank_balance,
-                ranked.bank_loan,
-                ranked.bank_net,
-                ranked.ship_asset,
-                ranked.planet_asset,
-                ranked.efficiency,
-                s.ship_id,
-                s.email,
-                s.character_name,
-                s.ship_name,
-                s.ship_destroyed,
-                s.turns,
-                s.turns_used,
-                s.rating,
-                s.credits,
-                s.sector,
-                s.on_planet,
-                s.planet_id,
-                s.hull,
-                s.engines,
-                s.power,
-                s.computer,
-                s.sensors,
-                s.beams,
-                s.torp_launchers,
-                s.shields,
-                s.armor,
-                s.cloak,
-                s.torps,
-                s.armor_pts,
-                s.ship_ore,
-                s.ship_organics,
-                s.ship_goods,
-                s.ship_energy,
-                s.ship_colonists,
-                s.ship_fighters,
-                s.ship_damage,
-                s.dev_warpedit,
-                s.dev_genesis,
-                s.dev_beacon,
-                s.dev_emerwarp,
-                s.dev_escapepod,
-                s.dev_fuelscoop,
-                s.dev_minedeflector,
-                s.dev_lssd,
-                s.last_login,
-                COALESCE(t.team_name, '') AS team_name,
-                COALESCE(u.sector_name, '') AS sector_name,
-                COALESCE(u.port_type, 'none') AS port_type
-           FROM {$db->prefix}ships s
-      LEFT JOIN {$db->prefix}teams t ON t.id = s.team
-      LEFT JOIN {$db->prefix}universe u ON u.sector_id = s.sector
-      LEFT JOIN ({$rankedPlayerSql}) ranked ON ranked.ship_id = s.ship_id
-          WHERE s.ship_id=?
-          LIMIT 1",
-        array($shipId)
-    );
+    $resolver = function () use ($db, $shipId) {
+        $rankedPlayerSql = bnt_rankings_base_player_sql(false);
+        $result = $db->Execute(
+            "SELECT ranked.live_score AS score,
+                    ranked.raw_asset_value,
+                    ranked.liquid_wealth,
+                    ranked.planet_count,
+                    ranked.bounty_total,
+                    ranked.bank_balance,
+                    ranked.bank_loan,
+                    ranked.bank_net,
+                    ranked.ship_asset,
+                    ranked.planet_asset,
+                    ranked.efficiency,
+                    s.ship_id,
+                    s.email,
+                    s.character_name,
+                    s.ship_name,
+                    s.ship_destroyed,
+                    s.turns,
+                    s.turns_used,
+                    s.rating,
+                    s.credits,
+                    s.sector,
+                    s.on_planet,
+                    s.planet_id,
+                    s.hull,
+                    s.engines,
+                    s.power,
+                    s.computer,
+                    s.sensors,
+                    s.beams,
+                    s.torp_launchers,
+                    s.shields,
+                    s.armor,
+                    s.cloak,
+                    s.torps,
+                    s.armor_pts,
+                    s.ship_ore,
+                    s.ship_organics,
+                    s.ship_goods,
+                    s.ship_energy,
+                    s.ship_colonists,
+                    s.ship_fighters,
+                    s.ship_damage,
+                    s.dev_warpedit,
+                    s.dev_genesis,
+                    s.dev_beacon,
+                    s.dev_emerwarp,
+                    s.dev_escapepod,
+                    s.dev_fuelscoop,
+                    s.dev_minedeflector,
+                    s.dev_lssd,
+                    s.last_login,
+                    COALESCE(t.team_name, '') AS team_name,
+                    COALESCE(u.sector_name, '') AS sector_name,
+                    COALESCE(u.port_type, 'none') AS port_type
+               FROM {$db->prefix}ships s
+          LEFT JOIN {$db->prefix}teams t ON t.id = s.team
+          LEFT JOIN {$db->prefix}universe u ON u.sector_id = s.sector
+          LEFT JOIN ({$rankedPlayerSql}) ranked ON ranked.ship_id = s.ship_id
+              WHERE s.ship_id=?
+              LIMIT 1",
+            array($shipId)
+        );
 
-    if (!$result || $result->EOF) {
-        return null;
+        if (!$result || $result->EOF) {
+            return null;
+        }
+
+        return $result->fields;
+    };
+
+    if ($useCache) {
+        return bnt_cache_remember(
+            bnt_cache_key('api-player-snapshot-id', array($db->prefix, $shipId)),
+            60,
+            $resolver
+        );
     }
 
-    return $result->fields;
+    return $resolver();
 }
 
 function bnt_api_get_ship_password_hash(int $shipId): ?string
@@ -462,12 +474,12 @@ function bnt_api_get_ship_password_hash(int $shipId): ?string
     return (string) $result->fields['password'];
 }
 
-function bnt_api_find_player_snapshot(?int $shipId = null, ?string $name = null): ?array
+function bnt_api_find_player_snapshot(?int $shipId = null, ?string $name = null, bool $useCache = true): ?array
 {
     global $db;
 
     if ($shipId !== null && $shipId > 0) {
-        return bnt_api_get_player_snapshot_by_id($shipId);
+        return bnt_api_get_player_snapshot_by_id($shipId, $useCache);
     }
 
     $name = trim((string) $name);
@@ -475,12 +487,24 @@ function bnt_api_find_player_snapshot(?int $shipId = null, ?string $name = null)
         return null;
     }
 
-    $result = $db->Execute("SELECT ship_id FROM {$db->prefix}ships WHERE character_name=? LIMIT 1", array($name));
-    if (!$result || $result->EOF) {
-        return null;
+    $resolver = function () use ($db, $name, $useCache) {
+        $result = $db->Execute("SELECT ship_id FROM {$db->prefix}ships WHERE character_name=? LIMIT 1", array($name));
+        if (!$result || $result->EOF) {
+            return null;
+        }
+
+        return bnt_api_get_player_snapshot_by_id((int) $result->fields['ship_id'], $useCache);
+    };
+
+    if ($useCache) {
+        return bnt_cache_remember(
+            bnt_cache_key('api-player-snapshot-name', array($db->prefix, strtolower($name))),
+            60,
+            $resolver
+        );
     }
 
-    return bnt_api_get_player_snapshot_by_id((int) $result->fields['ship_id']);
+    return $resolver();
 }
 
 function bnt_api_get_rank_position(int $rawAssetValue, int $turnsUsed): ?int
@@ -491,16 +515,22 @@ function bnt_api_get_rank_position(int $rawAssetValue, int $turnsUsed): ?int
         return null;
     }
 
-    $result = $db->Execute(
-        "SELECT COUNT(*) + 1 AS rank_position FROM (" . bnt_rankings_base_player_sql(true) . ") ranked_players WHERE ranked_players.raw_asset_value > ?",
-        array($rawAssetValue)
+    return bnt_cache_remember(
+        bnt_cache_key('api-rank-position', array($db->prefix, $rawAssetValue, $turnsUsed)),
+        30,
+        function () use ($db, $rawAssetValue) {
+            $result = $db->Execute(
+                "SELECT COUNT(*) + 1 AS rank_position FROM (" . bnt_rankings_base_player_sql(true) . ") ranked_players WHERE ranked_players.raw_asset_value > ?",
+                array($rawAssetValue)
+            );
+
+            if (!$result || $result->EOF) {
+                return null;
+            }
+
+            return (int) $result->fields['rank_position'];
+        }
     );
-
-    if (!$result || $result->EOF) {
-        return null;
-    }
-
-    return (int) $result->fields['rank_position'];
 }
 
 function bnt_api_ship_payload(array $row, bool $includePrivate = false): array
@@ -612,34 +642,40 @@ function bnt_api_get_rankings_board(string $boardKey, int $limit = 10): array
     }
     $sql .= " ORDER BY " . $board['order'];
 
-    $result = $db->SelectLimit($sql, $limit);
-    $rows = array();
-    $rank = 1;
-    if ($result) {
-        while (!$result->EOF) {
-            $row = $result->fields;
-            $rows[] = array(
-                'rank' => $rank,
-                'ship_id' => (int) $row['ship_id'],
-                'character_name' => (string) $row['character_name'],
-                'ship_name' => (string) $row['ship_name'],
-                'team_name' => (string) ($row['team_name'] ?? ''),
-                'score' => (int) ($row['live_score'] ?? 0),
-                'raw_asset_value' => (int) ($row['raw_asset_value'] ?? 0),
-                'liquid_wealth' => (int) ($row['liquid_wealth'] ?? 0),
-                'planet_count' => (int) ($row['planet_count'] ?? 0),
-                'bounty_total' => (int) ($row['bounty_total'] ?? 0),
-                'rating' => (int) ($row['rating'] ?? 0),
-                'efficiency' => (int) ($row['efficiency'] ?? 0),
-                'last_login' => bnt_api_iso_date_or_null($row['last_login'] ?? null),
-                'metric' => $row[$board['metric']] ?? null,
-            );
-            $rank++;
-            $result->MoveNext();
-        }
-    }
+    return bnt_cache_remember(
+        bnt_cache_key('api-rankings-board', array($db->prefix, $boardKey, $limit)),
+        30,
+        function () use ($db, $sql, $limit, $board) {
+            $result = $db->SelectLimit($sql, $limit);
+            $rows = array();
+            $rank = 1;
+            if ($result) {
+                while (!$result->EOF) {
+                    $row = $result->fields;
+                    $rows[] = array(
+                        'rank' => $rank,
+                        'ship_id' => (int) $row['ship_id'],
+                        'character_name' => (string) $row['character_name'],
+                        'ship_name' => (string) $row['ship_name'],
+                        'team_name' => (string) ($row['team_name'] ?? ''),
+                        'score' => (int) ($row['live_score'] ?? 0),
+                        'raw_asset_value' => (int) ($row['raw_asset_value'] ?? 0),
+                        'liquid_wealth' => (int) ($row['liquid_wealth'] ?? 0),
+                        'planet_count' => (int) ($row['planet_count'] ?? 0),
+                        'bounty_total' => (int) ($row['bounty_total'] ?? 0),
+                        'rating' => (int) ($row['rating'] ?? 0),
+                        'efficiency' => (int) ($row['efficiency'] ?? 0),
+                        'last_login' => bnt_api_iso_date_or_null($row['last_login'] ?? null),
+                        'metric' => $row[$board['metric']] ?? null,
+                    );
+                    $rank++;
+                    $result->MoveNext();
+                }
+            }
 
-    return $rows;
+            return $rows;
+        }
+    );
 }
 
 function bnt_api_get_news_items(int $limit = 20, ?string $date = null): array
@@ -656,24 +692,30 @@ function bnt_api_get_news_items(int $limit = 20, ?string $date = null): array
     }
     $sql .= " ORDER BY news_id DESC LIMIT {$limit}";
 
-    $result = $db->Execute($sql, $params);
-    $items = array();
-    if ($result) {
-        while (!$result->EOF) {
-            $row = $result->fields;
-            $items[] = array(
-                'news_id' => (int) $row['news_id'],
-                'headline' => (string) $row['headline'],
-                'text' => (string) $row['newstext'],
-                'user_id' => isset($row['user_id']) ? (int) $row['user_id'] : null,
-                'news_type' => (string) ($row['news_type'] ?? ''),
-                'published_at' => bnt_api_iso_date_or_null($row['date'] ?? null),
-            );
-            $result->MoveNext();
-        }
-    }
+    return bnt_cache_remember(
+        bnt_cache_key('api-news-items', array($db->prefix, $limit, $date)),
+        60,
+        function () use ($db, $sql, $params) {
+            $result = $db->Execute($sql, $params);
+            $items = array();
+            if ($result) {
+                while (!$result->EOF) {
+                    $row = $result->fields;
+                    $items[] = array(
+                        'news_id' => (int) $row['news_id'],
+                        'headline' => (string) $row['headline'],
+                        'text' => (string) $row['newstext'],
+                        'user_id' => isset($row['user_id']) ? (int) $row['user_id'] : null,
+                        'news_type' => (string) ($row['news_type'] ?? ''),
+                        'published_at' => bnt_api_iso_date_or_null($row['date'] ?? null),
+                    );
+                    $result->MoveNext();
+                }
+            }
 
-    return $items;
+            return $items;
+        }
+    );
 }
 
 function bnt_api_get_bounty_board(int $limit = 20): array

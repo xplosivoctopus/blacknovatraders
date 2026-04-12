@@ -28,6 +28,14 @@ This changelog is organized by project state and change area rather than by date
 - Added bearer-token API authentication with hashed token storage plus a session-backed token management endpoint for generating and revoking player API tokens.
 - Added a normal player UI in `public/api_tokens.php` and linked it from `public/options.php` so players can create and revoke integration tokens without touching raw API endpoints.
 - Reduced duplicate query work in the alert/notification API path by reusing loaded notification counts and removing a redundant bounty lookup from the alert bundle flow.
+- Added Redis-backed caching for public rankings, news, and profile/ship lookup payloads so integrations can poll the API without repeatedly rebuilding the same data from MySQL.
+
+### Performance and caching
+
+- Added Redis-backed application caching in `public/includes/cache.php`.
+- Cached language category bundles and single translation lookups so repeated page renders no longer hit the language table for the same values.
+- Cached the ranking page's tracked-player count, board cards, team board, and full standings payloads with short TTLs to reduce repeat leaderboard query load.
+- Cached the HTML news page's per-day news feed so repeated reads of the same news date do less database work.
 
 ## Major Project Changes
 

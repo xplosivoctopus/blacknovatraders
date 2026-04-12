@@ -35,14 +35,24 @@ class bnt_translation
             return false;
         }
 
-        // Do a cached select from the database and return the value of the language variable requested
-        $result = $db->CacheExecute(7200, "SELECT name, value FROM {$db->prefix}languages WHERE name=? AND language=?;", array($langvar, $lang));
-        db_op_result ($db, $result, __LINE__, __FILE__);
-        if ($result && !$result->EOF)
-        {
-            $row = $result->fields;
-            return $row['value'];
-        }
+        bnt_ensure_language_indexes($db);
+
+        return bnt_cache_remember(
+            bnt_cache_key('lang-string', array($db->prefix, $lang, $langvar)),
+            7200,
+            function () use ($db, $langvar, $lang) {
+                $result = $db->Execute(
+                    "SELECT name, value FROM {$db->prefix}languages WHERE name=? AND language=?;",
+                    array($langvar, $lang)
+                );
+                db_op_result($db, $result, __LINE__, __FILE__);
+                if ($result && !$result->EOF) {
+                    return $result->fields['value'];
+                }
+
+                return false;
+            }
+        );
     }
 }
 ?>

@@ -74,16 +74,31 @@ function load_languages ($db = NULL, $language = NULL, $categories = NULL, &$lan
     // Populate the $langvars array
     foreach ($categories as $category)
     {
-        $result = $db->CacheExecute(7200, "SELECT name, value FROM {$db->prefix}languages WHERE category=? AND language=?;", array($category, $language));
-        db_op_result ($db, $result, __LINE__, __FILE__);
+        $rows = bnt_cache_remember(
+            bnt_cache_key('lang-category', array($db->prefix, $language, $category)),
+            7200,
+            function () use ($db, $category, $language, $db_logging) {
+                $result = $db->Execute(
+                    "SELECT name, value FROM {$db->prefix}languages WHERE category=? AND language=?;",
+                    array($category, $language)
+                );
+                db_op_result($db, $result, __LINE__, __FILE__, $db_logging);
 
-        while ($result && !$result->EOF)
+                $rows = array();
+                while ($result && !$result->EOF) {
+                    $rows[] = $result->fields;
+                    $result->MoveNext();
+                }
+
+                return $rows;
+            }
+        );
+
+        foreach ($rows as $row)
         {
-            $row = $result->fields;
             $name = $row['name'];
             $GLOBALS[$name] = $row['value'];
             $langvars[$row['name']] = $row['value'];
-            $result->MoveNext();
         }
     }
 

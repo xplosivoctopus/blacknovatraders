@@ -45,12 +45,31 @@ if (!isset($sortMap[$sort])) {
     $sort = 'score';
 }
 
-$numPlayersRes = $db->Execute("SELECT COUNT(*) AS num_players FROM ({$basePlayerSql}) ranked_players");
-db_op_result($db, $numPlayersRes, __LINE__, __FILE__, $db_logging);
-$numPlayers = ($numPlayersRes && !$numPlayersRes->EOF) ? (int) $numPlayersRes->fields['num_players'] : 0;
+$numPlayers = bnt_cache_remember(
+    bnt_cache_key('ranking-num-players', array($db->prefix)),
+    30,
+    function () use ($db, $basePlayerSql, $db_logging) {
+        $numPlayersRes = $db->Execute("SELECT COUNT(*) AS num_players FROM ({$basePlayerSql}) ranked_players");
+        db_op_result($db, $numPlayersRes, __LINE__, __FILE__, $db_logging);
+        return ($numPlayersRes && !$numPlayersRes->EOF) ? (int) $numPlayersRes->fields['num_players'] : 0;
+    }
+);
 
-$standings = $db->SelectLimit("SELECT * FROM ({$basePlayerSql}) ranked_players ORDER BY " . $sortMap[$sort]['order'], $max_ranks);
-db_op_result($db, $standings, __LINE__, __FILE__, $db_logging);
+$standings = bnt_cache_remember(
+    bnt_cache_key('ranking-standings', array($db->prefix, $sort, $max_ranks)),
+    30,
+    function () use ($db, $basePlayerSql, $sortMap, $sort, $max_ranks, $db_logging) {
+        $result = $db->SelectLimit("SELECT * FROM ({$basePlayerSql}) ranked_players ORDER BY " . $sortMap[$sort]['order'], $max_ranks);
+        db_op_result($db, $result, __LINE__, __FILE__, $db_logging);
+        $rows = array();
+        while ($result && !$result->EOF) {
+            $rows[] = $result->fields;
+            $result->MoveNext();
+        }
+
+        return $rows;
+    }
+);
 
 $boards = array(
     'Top Commanders' => array(
@@ -93,40 +112,59 @@ $boards = array(
     ),
 );
 
-$boardResults = array();
-foreach ($boards as $boardTitle => $boardConfig) {
-    $boardSql = "SELECT * FROM ({$basePlayerSql}) ranked_players";
-    if (!empty($boardConfig['where'])) {
-        $boardSql .= " WHERE " . $boardConfig['where'];
-    }
-    $boardSql .= " ORDER BY " . $boardConfig['order'];
-    $boardQuery = $db->SelectLimit($boardSql, 5);
-    db_op_result($db, $boardQuery, __LINE__, __FILE__, $db_logging);
-    $rows = array();
-    if ($boardQuery) {
-        while (!$boardQuery->EOF) {
-            $rows[] = $boardQuery->fields;
-            $boardQuery->MoveNext();
+$boardResults = bnt_cache_remember(
+    bnt_cache_key('ranking-board-results', array($db->prefix)),
+    30,
+    function () use ($db, $boards, $basePlayerSql, $db_logging) {
+        $boardResults = array();
+        foreach ($boards as $boardTitle => $boardConfig) {
+            $boardSql = "SELECT * FROM ({$basePlayerSql}) ranked_players";
+            if (!empty($boardConfig['where'])) {
+                $boardSql .= " WHERE " . $boardConfig['where'];
+            }
+            $boardSql .= " ORDER BY " . $boardConfig['order'];
+            $boardQuery = $db->SelectLimit($boardSql, 5);
+            db_op_result($db, $boardQuery, __LINE__, __FILE__, $db_logging);
+            $rows = array();
+            while ($boardQuery && !$boardQuery->EOF) {
+                $rows[] = $boardQuery->fields;
+                $boardQuery->MoveNext();
+            }
+            $boardResults[$boardTitle] = $rows;
         }
-    }
-    $boardResults[$boardTitle] = $rows;
-}
 
-$teamBoard = $db->SelectLimit(
-    "SELECT ranked.team,
-            ranked.team_name,
-            COUNT(*) AS live_members,
-            SUM(ranked.raw_asset_value) AS combined_assets,
-            ROUND(SQRT(SUM(ranked.raw_asset_value))) AS combined_score,
-            SUM(ranked.liquid_wealth) AS liquid_wealth,
-            AVG(ranked.rating) AS avg_rating
-       FROM ({$basePlayerSql}) ranked
-      WHERE ranked.team > 0
-   GROUP BY ranked.team, ranked.team_name
-   ORDER BY combined_assets DESC, ranked.team_name ASC",
-    5
+        return $boardResults;
+    }
 );
-db_op_result($db, $teamBoard, __LINE__, __FILE__, $db_logging);
+
+$teamBoard = bnt_cache_remember(
+    bnt_cache_key('ranking-team-board', array($db->prefix)),
+    30,
+    function () use ($db, $basePlayerSql, $db_logging) {
+        $result = $db->SelectLimit(
+            "SELECT ranked.team,
+                    ranked.team_name,
+                    COUNT(*) AS live_members,
+                    SUM(ranked.raw_asset_value) AS combined_assets,
+                    ROUND(SQRT(SUM(ranked.raw_asset_value))) AS combined_score,
+                    SUM(ranked.liquid_wealth) AS liquid_wealth,
+                    AVG(ranked.rating) AS avg_rating
+               FROM ({$basePlayerSql}) ranked
+              WHERE ranked.team > 0
+           GROUP BY ranked.team, ranked.team_name
+           ORDER BY combined_assets DESC, ranked.team_name ASC",
+            5
+        );
+        db_op_result($db, $result, __LINE__, __FILE__, $db_logging);
+        $rows = array();
+        while ($result && !$result->EOF) {
+            $rows[] = $result->fields;
+            $result->MoveNext();
+        }
+
+        return $rows;
+    }
+);
 
 include "header.php";
 bigtitle();
@@ -359,10 +397,9 @@ echo "<section class='rank-panel'>";
 echo "<h2>Team Power</h2>";
 echo "<p class='rank-panel__copy'>Team power is derived from live combined member assets, then compressed through the same square-root model used for individual score.</p>";
 echo "<div class='rank-list'>";
-if ($teamBoard && !$teamBoard->EOF) {
+if (!empty($teamBoard)) {
     $teamRank = 1;
-    while (!$teamBoard->EOF) {
-        $team = $teamBoard->fields;
+    foreach ($teamBoard as $team) {
         echo "<article class='rank-card'>";
         echo "<div class='rank-card__top'>";
         echo "<div class='rank-card__title'>" . NUMBER($teamRank) . ". " . htmlspecialchars((string) $team['team_name'], ENT_QUOTES, 'UTF-8') . "</div>";
@@ -371,7 +408,6 @@ if ($teamBoard && !$teamBoard->EOF) {
         echo "<div class='rank-card__meta'>" . NUMBER($team['live_members']) . " live members | " . NUMBER($team['combined_assets']) . " total assets | " . NUMBER($team['liquid_wealth']) . " liquid wealth | Avg rep " . NUMBER((int) round((float) $team['avg_rating'])) . "</div>";
         echo "</article>";
         $teamRank++;
-        $teamBoard->MoveNext();
     }
 } else {
     echo "<div class='rank-card'><div class='rank-card__meta'>No active teams ranked yet.</div></div>";
@@ -396,12 +432,11 @@ echo "<th>Efficiency</th>";
 echo "<th>Online</th>";
 echo "</tr>";
 
-if (!$standings) {
+if (empty($standings)) {
     echo "<tr><td colspan='10'>$l_ranks_none</td></tr>";
 } else {
     $rank = 1;
-    while (!$standings->EOF) {
-        $row = $standings->fields;
+    foreach ($standings as $row) {
         $online = ((TIME() - (int) $row['online']) / 60 <= 5) ? 'Online' : '';
 
         echo "<tr>";
@@ -421,7 +456,6 @@ if (!$standings) {
         echo "</tr>";
 
         $rank++;
-        $standings->MoveNext();
     }
 }
 echo "</table>";

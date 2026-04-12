@@ -34,6 +34,7 @@ include_once "includes/checklogin.php";
 include_once "includes/collect_bounty.php";
 include_once "includes/connectdb.php";
 include_once "includes/contacts.php";
+include_once "includes/cache.php";
 include_once "includes/db_kill_player.php";
 include_once "includes/gen_score.php";
 include_once "includes/get_avg_tech.php";
